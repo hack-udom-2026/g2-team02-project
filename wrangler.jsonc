@@ -1,5 +1,5 @@
 {
-  "name": "my-app",
+  "name": "hack-g2-team02-project",
   "main": "api/index.js",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./webpage/" }
