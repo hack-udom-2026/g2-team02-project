@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode-go/glm-5.3",
+  "provider": {
+    "opencode-go": {
+      "options": {
+        "apiKey": "{env:OPENCODE_GO_API_KEY}"
+      }
+    }
+  },
+  "permission": {
+    "bash": {
+      "*": "allow",
+      "*wrangler deploy*": "deny",
+      "*wrangler login*": "deny",
+      "*wrangler dev*": "deny",
+      "npm run dev*": "deny"
+    }
+  }
+}

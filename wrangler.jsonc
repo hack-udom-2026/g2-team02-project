@@ -1,0 +1,6 @@
+{
+  "name": "my-app",
+  "main": "api/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./webpage/" }
+}

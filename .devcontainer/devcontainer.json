@@ -1,0 +1,13 @@
+{
+  "name": "camp-starter",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  "postCreateCommand": "git config --global pull.rebase true && npm install && npm install -g opencode-ai@1.19.6 && opencode models --refresh",
+  "waitFor": "postCreateCommand",
+  "forwardPorts": [8787],
+  "portsAttributes": {
+    "8787": { "label": "web", "onAutoForward": "notify" }
+  }
+}
