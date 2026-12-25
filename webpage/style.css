@@ -1,4 +1,391 @@
-/* CSS: หน้าตา สี ขนาด ตำแหน่ง */
+/* CSS: หน้าตา สี ขนาด ตำแหน่ง ธีมขาวดำ */
+* { box-sizing: border-box; }
+
 body {
   font-family: system-ui, sans-serif;
+  background: #0a0a0a;
+  color: #fff;
+  margin: 0;
+  font-size: 20px;
 }
+
+header {
+  position: relative;
+  padding: 28px 16px 20px;
+  text-align: center;
+  border-bottom: 1px solid #333;
+}
+
+h1 {
+  margin: 0;
+  font-size: 48px;
+  letter-spacing: 2px;
+}
+
+.tagline {
+  color: #999;
+  margin: 8px 0 18px;
+}
+
+.search-box input {
+  width: min(480px, 90vw);
+  padding: 10px 18px;
+  font-size: 16px;
+  border-radius: 999px;
+  border: 1px solid #555;
+  background: #161616;
+  color: #fff;
+}
+
+.search-box input::placeholder { color: #777; }
+
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #141414;
+  border: 1px solid #333;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: #fff;
+}
+
+.photo {
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #2e2e2e, #101010);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(100%);
+  transition: filter 0.25s;
+}
+
+.card:hover .photo img {
+  filter: grayscale(0);
+}
+
+.grid .empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px 0;
+}
+
+.info { padding: 12px; }
+
+.name {
+  font-size: 16px;
+  min-height: 44px;
+}
+
+.price {
+  margin: 6px 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  color: #888;
+  font-size: 13px;
+}
+
+.btn {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #000;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn:hover { background: #ccc; }
+
+.cart { margin-top: 48px; }
+
+.btn.added { background: #14532d; color: #86efac; }
+
+.cart.flash { animation: cartflash 1.2s ease; }
+
+@keyframes cartflash {
+  0% { outline: 3px solid #fff; outline-offset: 6px; }
+  100% { outline: 3px solid transparent; outline-offset: 6px; }
+}
+
+.cart h2 {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #333;
+}
+
+.badge {
+  display: inline-block;
+  min-width: 30px;
+  padding: 2px 8px;
+  font-size: 15px;
+  vertical-align: middle;
+  text-align: center;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+}
+
+#cart-list { list-style: none; padding: 0; }
+
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px dashed #333;
+}
+
+.remove {
+  padding: 4px 10px;
+  border: 1px solid #666;
+  border-radius: 6px;
+  background: none;
+  color: #999;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.remove:hover {
+  border-color: #fff;
+  color: #fff;
+}
+
+.total {
+  margin: 16px 0;
+  font-size: 24px;
+  font-weight: 800;
+  text-align: right;
+}
+
+#confirm { max-width: 260px; }
+
+.msg { color: #999; }
+
+.empty { color: #777; }
+
+footer {
+  padding: 24px 16px;
+  text-align: center;
+  color: #666;
+  border-top: 1px solid #333;
+}
+
+[hidden] { display: none !important; }
+
+.auth {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+#user-name { color: #ccc; }
+
+.btn-outline {
+  padding: 8px 18px;
+  border: 1px solid #fff;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background: #fff;
+  color: #000;
+}
+
+.btn-solid {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #000;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-solid:hover { background: #ccc; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.modal-box {
+  position: relative;
+  width: min(360px, 100%);
+  padding: 24px;
+  background: #141414;
+  border: 1px solid #333;
+  border-radius: 12px;
+}
+
+.modal-box h2 {
+  margin: 0 0 18px;
+  text-align: center;
+}
+
+.modal-box label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #aaa;
+}
+
+.modal-box input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 14px;
+  font-size: 16px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #0a0a0a;
+  color: #fff;
+}
+
+.close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: none;
+  background: none;
+  color: #888;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.close:hover { color: #fff; }
+
+.switch {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: #999;
+}
+
+.switch a { color: #fff; }
+
+@media (max-width: 640px) {
+  .auth {
+    position: static;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+}
+
+/* ส่วนชำระเงิน (Checkout) */
+#checkout { margin-top: 18px; text-align: left; }
+#checkout h3 { margin: 16px 0 6px; font-size: 20px; }
+#checkout label { display: block; color: #bbb; font-size: 15px; margin: 10px 0; }
+#checkout input, #checkout textarea {
+  width: 100%;
+  padding: 10px;
+  margin-top: 4px;
+  font-size: 16px;
+  font-family: inherit;
+  border-radius: 8px;
+  border: 1px solid #555;
+  background: #161616;
+  color: #fff;
+}
+.pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pay-opt {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #161616;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+.pay-opt.active { border-color: #fff; background: #2a2a2a; }
+.pay-opt[data-method="test"] { grid-column: 1 / -1; border-style: dashed; }
+.bank-box, .qr-box {
+  background: #161616;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  text-align: center;
+}
+.qr-box img { background: #fff; padding: 8px; border-radius: 8px; }
+#place-order { width: 100%; margin-top: 10px; }
+
+/* หน้าแอดมิน */
+.admin-main { max-width: 1000px; margin: 0 auto; padding: 16px; overflow-x: auto; }
+.admin-login { display: flex; gap: 8px; margin: 12px 0; }
+.admin-login input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #555;
+  background: #161616;
+  color: #fff;
+  font-size: 16px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 16px; }
+th, td { padding: 10px 8px; border-bottom: 1px solid #333; text-align: left; }
+th { color: #999; }
+.status { padding: 2px 10px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+.st-pending { background: #333; color: #ccc; }
+.st-verifying { background: #665c00; color: #ffe066; }
+.st-paid { background: #14532d; color: #86efac; }
+.st-failed { background: #7f1d1d; color: #fca5a5; }
+#slip-view {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 10;
+}
+#slip-view[hidden] { display: none; }
+#slip-view img { max-width: 80vw; max-height: 70vh; background: #fff; border-radius: 8px; }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Udom Shop - ออเดอร์ (แอดมิน)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>ออเดอร์ทั้งหมด</h1>
+    <p class="tagline">หน้าแอดมิน Udom Shop — <a href="/">กลับหน้าร้าน</a></p>
+  </header>
+
+  <main class="admin-main">
+    <div class="admin-login">
+      <input id="admin-key" type="password" placeholder="รหัสแอดมิน">
+      <button id="admin-load" class="btn">โหลดออเดอร์</button>
+    </div>
+    <p id="admin-msg" class="msg"></p>
+
+    <table>
+      <thead>
+        <tr><th>เลขที่</th><th>ลูกค้า</th><th>รายการ</th><th>ยอดรวม</th><th>ช่องทาง</th><th>สถานะ</th><th>สลิป</th><th></th></tr>
+      </thead>
+      <tbody id="orders-body"></tbody>
+    </table>
+  </main>
+
+  <div id="slip-view" hidden>
+    <img id="slip-img" alt="รูปสลิปโอนเงิน">
+    <button id="slip-close" class="btn-outline">ปิด</button>
+  </div>
+
+  <footer>Udom Shop - โปรเจกต์นักเรียน</footer>
+  <script src="admin.js"></script>
+</body>
+</html>

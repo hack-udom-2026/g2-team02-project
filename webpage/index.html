@@ -3,11 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>การบ้านของฉัน</title>
+  <title>Udom Shop</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>การบ้านของฉัน</h1>
+  <header>
+    <div class="auth" id="auth-guest">
+      <button class="btn-outline" id="btn-register">สมัครสมาชิก</button>
+      <button class="btn-solid" id="btn-login">เข้าสู่ระบบ</button>
+    </div>
+    <div class="auth" id="auth-user" hidden>
+      <span id="user-name"></span>
+      <button class="btn-outline" id="btn-logout">ออกจากระบบ</button>
+    </div>
+    <h1>Udom Shop</h1>
+    <p class="tagline">ร้านขายของออนไลน์ สไตล์ขาวดำ ส่งไวทั่วไทย</p>
+    <div class="search-box">
+      <input id="search" type="text" placeholder="ค้นหาสินค้าในร้าน...">
+    </div>
+  </header>
+
+  <main>
+    <section id="products" class="grid"></section>
+
+    <section class="cart">
+      <h2>คำสั่งซื้อของฉัน <span id="cart-count" class="badge">0</span></h2>
+      <ul id="cart-list"></ul>
+      <p id="cart-total" class="total"></p>
+      <button id="confirm" class="btn">ดำเนินการชำระเงิน</button>
+      <p id="cart-msg" class="msg"></p>
+
+      <div id="checkout" hidden>
+        <h3>ข้อมูลการส่งสินค้า</h3>
+        <label>ชื่อผู้สั่ง<input id="cust-name" type="text" placeholder="ชื่อ-นามสกุล"></label>
+        <label>เบอร์โทร<input id="cust-phone" type="tel" placeholder="08x-xxx-xxxx"></label>
+        <label>ที่อยู่จัดส่ง<textarea id="cust-address" rows="2" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></textarea></label>
+        <h3>ช่องทางชำระเงิน</h3>
+        <div class="pay-options">
+          <button class="pay-opt" data-method="bank_transfer" type="button">โอนเงินผ่านธนาคาร</button>
+          <button class="pay-opt" data-method="promptpay_qr" type="button">QR PromptPay</button>
+          <button class="pay-opt" data-method="credit_card" type="button">บัตรเครดิต/เดบิต</button>
+          <button class="pay-opt" data-method="cod" type="button">เก็บเงินปลายทาง (COD)</button>
+          <button class="pay-opt" data-method="test" type="button">ทดสอบระบบ — ชำระสำเร็จทันที (สำหรับนำเสนอ)</button>
+        </div>
+        <div id="pay-panel"></div>
+        <button id="place-order" class="btn">ยืนยันสั่งซื้อ</button>
+        <p id="order-msg" class="msg"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>Udom Shop - โปรเจกต์นักเรียน</footer>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box">
+      <button class="close" id="modal-close">✕</button>
+      <form id="login-form">
+        <h2>เข้าสู่ระบบ</h2>
+        <label>อีเมล<input id="login-email" type="email" required></label>
+        <label>รหัสผ่าน<input id="login-pass" type="password" required></label>
+        <button class="btn">เข้าสู่ระบบ</button>
+        <p class="switch">ยังไม่มีบัญชี? <a href="#" id="go-register">สมัครสมาชิก</a></p>
+      </form>
+      <form id="register-form" hidden>
+        <h2>สมัครสมาชิก</h2>
+        <label>ชื่อที่ใช้แสดง<input id="reg-name" required></label>
+        <label>อีเมล<input id="reg-email" type="email" required></label>
+        <label>รหัสผ่าน (4 ตัวขึ้นไป)<input id="reg-pass" type="password" minlength="4" required></label>
+        <button class="btn">สมัครสมาชิก</button>
+        <p class="switch">มีบัญชีแล้ว? <a href="#" id="go-login">เข้าสู่ระบบ</a></p>
+      </form>
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>
