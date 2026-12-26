@@ -449,8 +449,19 @@ function renderLeaderboard() {
   const body = document.getElementById("leaderBody");
   if (!body) return;
   body.innerHTML = "";
-  const rows = leaderboardRows();
-  if (rows.length === 0) {
+  const allRows = leaderboardRows();
+  const searchInput = document.getElementById("leaderSearch");
+  const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+  const rankedRows = allRows.map((student, i) => ({
+    ...student,
+    rank: i + 1,
+  }));
+  const rows = query
+    ? rankedRows.filter((student) =>
+        String(student.name).toLowerCase().includes(query)
+      )
+    : rankedRows;
+  if (allRows.length === 0) {
     const row = document.createElement("tr");
     const cell = el("td", "empty", "ยังไม่มีนักเรียนบนกระดานคะแนน");
     cell.colSpan = 4;
@@ -458,27 +469,32 @@ function renderLeaderboard() {
     body.appendChild(row);
     return;
   }
-  rows.forEach((student, i) => {
+  if (rows.length === 0) {
+    const row = document.createElement("tr");
+    const cell = el("td", "empty", "ไม่พบชื่อนี้");
+    cell.colSpan = 4;
+    row.appendChild(cell);
+    body.appendChild(row);
+    return;
+  }
+  rows.forEach((student) => {
     const row = document.createElement("tr");
     if (student.me) row.className = "me";
     const nameCell = el("td");
     nameCell.appendChild(el("span", "", student.name));
-    if (student.me) {
-      const deleteBtn = el("button", "btn-danger row-delete-btn", "ลบชื่อ");
-      deleteBtn.type = "button";
-      deleteBtn.addEventListener("click", () =>
-        openDeleteAccountModal(student.name)
-      );
-      nameCell.appendChild(deleteBtn);
-    }
     row.append(
-      el("td", "rank", String(i + 1)),
+      el("td", "rank", String(student.rank)),
       nameCell,
       el("td", "", student.activities + " ครั้ง"),
       el("td", "", String(student.points))
     );
     body.appendChild(row);
   });
+}
+
+const leaderSearchInput = document.getElementById("leaderSearch");
+if (leaderSearchInput) {
+  leaderSearchInput.addEventListener("input", renderLeaderboard);
 }
 
 const deleteAccountModal = document.getElementById("deleteAccountModal");

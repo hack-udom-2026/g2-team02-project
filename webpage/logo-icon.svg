@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="EcoSchool">
+  <defs>
+    <marker id="ecoArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1.5 1.5 L8.5 5 L1.5 8.5" fill="none" stroke="#47d183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#111111"/>
+  <g fill="none" stroke="#47d183" stroke-width="3.2" stroke-linecap="round">
+    <path d="M9.45 23.79 A24 24 0 0 1 50.39 16.57" marker-end="url(#ecoArrow)"/>
+    <path d="M54.55 40.21 A24 24 0 0 1 13.61 47.43" marker-end="url(#ecoArrow)"/>
+  </g>
+  <g transform="translate(14.75 14.75) scale(1.5)">
+    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" fill="#ffffff"/>
+    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

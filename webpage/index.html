@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="EcoSchool — แอปของนักเรียน ช่วยกันดูแลโรงเรียนให้เป็นมิตรกับสิ่งแวดล้อม">
   <title>EcoSchool - โรงเรียนสีเขียว</title>
+  <link rel="icon" type="image/svg+xml" href="logo-icon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,8 +14,8 @@
 
   <!-- แถบด้านบน: ชื่อแอป + เมนูนำทาง -->
   <header>
-    <button class="brand" data-goto="home">
-      <span class="brand-leaf" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+    <button class="brand" data-goto="home" aria-label="EcoSchool กลับหน้าแรก">
+      <img class="brand-mark" src="logo-icon.svg" alt="">
       <span class="brand-text"><span class="brand-eco">Eco</span>School</span>
     </button>
     <nav class="desktop-nav">
@@ -81,6 +82,7 @@
         <span class="hero-leaf hl-3" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
         <span class="hero-leaf hl-4" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
 
+        <img class="hero-logo" src="logo-icon.svg" alt="" aria-hidden="true">
         <span class="hero-badge">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
           แอปของนักเรียน • รักษ์โลกเริ่มที่โรงเรียน
@@ -287,6 +289,8 @@
       <p class="page-sub">อันดับคะแนนของนักเรียนทุกบัญชี (หนึ่งบัญชีหนึ่งแถว)</p>
       <p class="msg" id="leaderboardMsg"></p>
       <div class="card">
+        <label for="leaderSearch">ค้นหาชื่อของคุณ</label>
+        <input id="leaderSearch" class="leader-search" type="search" placeholder="ค้นหาชื่อของคุณ" autocomplete="off">
         <table>
           <thead>
             <tr><th>อันดับ</th><th>ชื่อ</th><th>กิจกรรมรีไซเคิล</th><th>คะแนน</th></tr>
@@ -298,6 +302,9 @@
 
     <!-- โปรไฟล์รีไซเคิลของนักเรียน -->
     <section id="profile" class="page">
+      <div class="dashboard-brand">
+        <img class="dashboard-logo" src="logo.svg" alt="EcoSchool">
+      </div>
       <h1>โปรไฟล์รีไซเคิลของฉัน</h1>
       <p class="page-sub">คะแนน รายการที่อนุมัติ สัดส่วนช่วยเป้าหมายโรงเรียน เหรียญตรา และประวัติการสแกน</p>
       <div id="profileArea"></div>
@@ -305,6 +312,9 @@
 
     <!-- ครูตรวจสอบและจัดการระบบ -->
     <section id="teacher" class="page">
+      <div class="dashboard-brand">
+        <img class="dashboard-logo" src="logo.svg" alt="EcoSchool">
+      </div>
       <h1>ระบบจัดการครู</h1>
       <p class="page-sub">แดชบอร์ดสำหรับครู ตรวจภาพที่นักเรียนส่ง อนุมัติหรือปฏิเสธพร้อมเหตุผล และจัดการข้อมูลนักเรียนจากมือถือได้</p>
       <div id="teacherArea"></div>
@@ -312,6 +322,9 @@
 
     <!-- สมัครสมาชิก -->
     <section id="signup" class="page">
+      <div class="brand-hero">
+        <img class="brand-hero-logo" src="logo.svg" alt="EcoSchool">
+      </div>
       <h1>สมัครสมาชิก</h1>
       <p class="page-sub">เลือกประเภทบัญชีที่ต้องการสมัคร</p>
 
@@ -367,6 +380,9 @@
 
     <!-- เข้าสู่ระบบ -->
     <section id="login" class="page">
+      <div class="brand-hero">
+        <img class="brand-hero-logo" src="logo.svg" alt="EcoSchool">
+      </div>
       <h1>เข้าสู่ระบบ</h1>
       <p class="page-sub">นักเรียนและครูใช้หน้าเข้าสู่ระบบเดียวกัน ระบบจะพาไปหน้าของแต่ละบทบาทให้เอง</p>
       <div class="card form-card">

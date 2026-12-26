@@ -99,10 +99,16 @@ header {
   letter-spacing: -0.02em;
 }
 .brand:hover .brand-eco { color: var(--green-bright); }
-.brand-leaf { color: var(--green-bright); display: inline-flex; }
-.brand-leaf .icon { height: 20px; width: 20px; }
+.brand-mark { display: block; flex-shrink: 0; height: 32px; width: 32px; }
 .brand-text { display: inline-flex; }
 .brand-eco { color: var(--green-bright); }
+
+/* ===== โลโก้ EcoSchool ในหน้าเข้าสู่ระบบ/สมัครสมาชิก/แดชบอร์ด ===== */
+.brand-hero { margin-bottom: 14px; }
+.brand-hero-logo { display: block; height: clamp(44px, 10vw, 58px); max-width: 100%; width: auto; }
+.dashboard-brand { margin-bottom: 14px; }
+.dashboard-logo { display: block; height: clamp(38px, 8vw, 48px); max-width: 100%; width: auto; }
+.hero-logo { display: block; height: clamp(52px, 11vw, 68px); margin: 0 auto 16px; width: auto; }
 
 nav { display: flex; flex-wrap: wrap; gap: 4px; }
 
@@ -879,6 +885,7 @@ table { border-collapse: collapse; width: 100%; }
 th { border-bottom: 2px solid var(--black); font-size: 0.85rem; padding: 8px 10px; text-align: left; }
 td { border-bottom: 1px solid var(--line); padding: 10px; }
 tr.me td { background: var(--green-light); font-weight: 700; } /* แถวของเรา */
+.leader-search { margin-bottom: 14px; }
 .rank { font-weight: 700; }
 .row-delete-btn {
   border-radius: 8px;
@@ -1097,6 +1104,9 @@ footer {
   .desktop-nav,
   .auth-area { display: none; }
   .brand { font-size: 1.12rem; }
+  .brand-mark { height: 28px; width: 28px; }
+  .brand-hero-logo { height: clamp(38px, 12vw, 48px); }
+  .dashboard-logo { height: clamp(34px, 10vw, 42px); }
   .mobile-menu-btn { display: inline-flex; }
   .mobile-menu {
     background: var(--white);
