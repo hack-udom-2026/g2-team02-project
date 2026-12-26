@@ -3,6 +3,7 @@
   "main": "api/index.js",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./webpage/" },
+  "ai": { "binding": "AI" },
   "d1_databases": [
     { "binding": "DB" }
   ]

@@ -3,140 +3,217 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="EcoSchool — แอปของนักเรียน ช่วยกันดูแลโรงเรียนให้เป็นมิตรกับสิ่งแวดล้อม">
   <title>EcoSchool - โรงเรียนสีเขียว</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+  <div class="leaf-field" id="leafField" aria-hidden="true"></div>
+
   <!-- แถบด้านบน: ชื่อแอป + เมนูนำทาง -->
   <header>
-    <button class="brand" data-goto="home"><span>Eco</span>School</button>
-    <nav>
+    <button class="brand" data-goto="home">
+      <span class="brand-leaf" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+      <span class="brand-text"><span class="brand-eco">Eco</span>School</span>
+    </button>
+    <nav class="desktop-nav">
       <button class="nav-btn active" data-goto="home">หน้าแรก</button>
-      <button class="nav-btn" data-goto="dashboard">แดชบอร์ด</button>
-      <button class="nav-btn" data-goto="scanner">สแกนรีไซเคิล</button>
-      <button class="nav-btn" data-goto="waste">จัดการขยะ</button>
+      <button class="nav-btn nav-highlight" data-goto="scanner">สแกนรีไซเคิล</button>
       <button class="nav-btn" data-goto="challenges">ชาเลนจ์</button>
       <button class="nav-btn" data-goto="leaderboard">กระดานคะแนน</button>
       <button class="nav-btn" data-goto="profile">โปรไฟล์</button>
-      <button class="nav-btn" data-goto="teacher">ครูตรวจ</button>
+      <button class="nav-btn" data-goto="teacher" data-teacher-only hidden>ครูตรวจ</button>
+      <button class="nav-btn" data-goto="settings">ตั้งค่า</button>
       <button class="nav-btn" data-goto="about">เกี่ยวกับ</button>
     </nav>
     <!-- มุมขวาบน: ปุ่มเข้าสู่ระบบ หรือ ชื่อผู้ใช้ + ปุ่มออกจากระบบ (เขียนด้วย JS) -->
     <div class="auth-area" id="authArea"></div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="เปิดเมนู" aria-expanded="false">☰</button>
   </header>
+
+  <div id="mobileMenu" class="mobile-menu" hidden>
+    <button class="mobile-menu-item" type="button" data-goto="teacher" data-teacher-only hidden>ครูตรวจ</button>
+    <button class="mobile-menu-item" type="button" data-goto="settings">ตั้งค่า</button>
+    <button class="mobile-menu-item" type="button" data-goto="about">เกี่ยวกับ</button>
+    <div id="mobileAuthArea" class="mobile-auth-area"></div>
+  </div>
 
   <main>
 
-    <!-- 1) หน้าแรก: ฮีโร่สีเขียว + สถิติ + วิธีใช้งาน -->
+    <!-- 1) หน้าแรก: ฮีโร่ต้อนรับ + แนะนำแอป + สถิติ + วิธีใช้งาน -->
     <section id="home" class="page active">
+
+      <!-- ใบไม้ประดับเล็ก ๆ รอบหน้า (ตกแต่งสิ่งแวดล้อมเบา ๆ) -->
+      <span class="page-leaf pl-1" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+      <span class="page-leaf pl-2" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+      <span class="page-leaf pl-3" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+
+      <!-- ฮีโร่: พื้นขาว พร้อมภาพประกอบใบไม้และปุ่มสีเขียว -->
       <div class="hero">
-        <h1 class="hero-title">EcoSchool</h1>
+        <!-- ภาพประกอบสิ่งแวดล้อมเบา ๆ ที่ขอบล่างของฮีโร่ -->
+        <svg class="hero-art" viewBox="0 0 900 180" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+          <g fill="none" stroke="#c7e8d5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M0 180 C 150 130, 320 150, 460 110"/>
+            <path d="M900 180 C 750 130, 580 150, 440 110"/>
+            <g transform="translate(48 66) scale(4.2)">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </g>
+            <g transform="translate(150 118) scale(2.6) scale(1 -1)">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </g>
+            <g transform="translate(852 66) scale(-4.2 4.2)">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </g>
+            <g transform="translate(700 118) scale(2.6) scale(1 -1)">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </g>
+          </g>
+        </svg>
+
+        <!-- ใบไม้เล็ก ๆ ลอยอยู่รอบฮีโร่ -->
+        <span class="hero-leaf hl-1" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+        <span class="hero-leaf hl-2" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+        <span class="hero-leaf hl-3" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+        <span class="hero-leaf hl-4" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+
+        <span class="hero-badge">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          แอปของนักเรียน • รักษ์โลกเริ่มที่โรงเรียน
+        </span>
+        <h1 class="hero-title"><span class="hero-eco">Eco</span>School</h1>
         <p class="hero-sub">
           แอปของนักเรียน ช่วยกันดูแลโรงเรียนให้เป็นมิตรกับสิ่งแวดล้อม —
           สแกนขยะ สะสม EcoPoints และเปลี่ยนโรงเรียนให้เขียวขึ้นทุกวัน
         </p>
         <div class="btn-row center">
-          <button class="btn-white big" data-goto="scanner">เริ่มรีไซเคิลเลย</button>
-          <button class="btn-outline-light big" data-goto="dashboard">เปิดแดชบอร์ด</button>
+          <button class="btn-primary big" data-goto="scanner">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+            เริ่มสแกนรีไซเคิลเลย
+          </button>
         </div>
       </div>
 
-      <!-- สถิติเพื่อสิ่งแวดล้อม -->
+      <!-- แนะนำ EcoSchool สั้น ๆ (ส่วนพื้นเทาอ่อน) -->
+      <div class="intro-band">
+        <h2 class="section-title center">ทำไมต้อง EcoSchool?</h2>
+        <p class="intro-lead">
+          เราเปลี่ยนการรีไซเคิลให้เป็นเกมสนุก ๆ ของทั้งโรงเรียน —
+          สแกนขยะ เก็บคะแนน แล้วช่วยกันทำให้โรงเรียนเขียวขึ้นทีละวัน
+        </p>
+        <div class="grid">
+          <div class="card intro-card">
+            <span class="intro-icon">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            </span>
+            <h3>สแกนขยะง่าย ๆ</h3>
+            <p>ถ่ายรูปขยะรีไซเคิล แล้วให้ระบบช่วยประเมินประเภทและจำนวนในไม่กี่วินาที</p>
+          </div>
+          <div class="card intro-card">
+            <span class="intro-icon">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            </span>
+            <h3>สะสม EcoPoints</h3>
+            <p>AI ตรวจผ่านเมื่อไหร่ คะแนนเข้าบัญชีของคุณทันที ยิ่งสแกนมากยิ่งได้มาก</p>
+          </div>
+          <div class="card intro-card">
+            <span class="intro-icon">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <h3>แข่งกันทั้งโรงเรียน</h3>
+            <p>เก็บคะแนนขึ้นกระดานคะแนน ชวนเพื่อน ๆ มาร่วมรักษ์โลกไปด้วยกัน</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- สถิติเพื่อสิ่งแวดล้อม (เนื้อหาเดิม + เพิ่มไอคอน) -->
       <h2 class="section-title center">สถิติเพื่อสิ่งแวดล้อมของโรงเรียน</h2>
       <div class="grid">
         <div class="card stat-card">
+          <span class="stat-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          </span>
           <p class="stat-big" id="homeRecycledCount">0</p>
           <p class="stat-label">ขยะที่รีไซเคิลอนุมัติแล้ว (ชิ้น อัปเดตจากการสแกน)</p>
         </div>
         <div class="card stat-card">
+          <span class="stat-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 5.66 8.34a8 8 0 1 0 11.31 0Z"/></svg>
+          </span>
           <p class="stat-big">1,240</p>
           <p class="stat-label">น้ำที่ประหยัดได้ (ลบ.ม. ข้อมูลตัวอย่าง)</p>
         </div>
         <div class="card stat-card">
+          <span class="stat-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-.42-8.98 6 6 0 1 0-11.06 3.1A3.5 3.5 0 0 0 7.5 19h10Z"/></svg>
+          </span>
           <p class="stat-big">245</p>
           <p class="stat-label">CO2 ที่ลดได้ (กก. ข้อมูลตัวอย่าง)</p>
         </div>
         <div class="card stat-card">
+          <span class="stat-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
           <p class="stat-big">128</p>
           <p class="stat-label">นักเรียนที่ร่วมกิจกรรม (คน ข้อมูลตัวอย่าง)</p>
         </div>
       </div>
 
-      <!-- EcoSchool ทำงานอย่างไร -->
+      <!-- EcoSchool ทำงานอย่างไร (เนื้อหาเดิม + เพิ่มไอคอน) -->
       <h2 class="section-title center">EcoSchool ทำงานอย่างไร</h2>
       <div class="grid">
         <div class="card step-card">
-          <span class="step-num">1</span>
+          <span class="step-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          </span>
+          <span class="step-tag">ขั้นที่ 1</span>
           <h3>ถ่ายรูปขยะ</h3>
           <p>เปิดกล้องถ่ายขยะรีไซเคิล หรือเลือกรูปจากเครื่อง</p>
         </div>
         <div class="card step-card">
-          <span class="step-num">2</span>
+          <span class="step-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          </span>
+          <span class="step-tag">ขั้นที่ 2</span>
           <h3>ระบบช่วยแยกประเภท</h3>
-          <p>ประเมินประเภท จำนวน และคะแนนต่อชิ้น (โหมดสาธิต)</p>
+          <p>AI ช่วยประเมินประเภท จำนวน และคะแนนต่อชิ้นจากภาพจริง</p>
         </div>
         <div class="card step-card">
-          <span class="step-num">3</span>
-          <h3>ครูตรวจอนุมัติ</h3>
-          <p>ครูดูภาพ แก้จำนวนได้ อนุมัติแล้วจึงได้คะแนนจริง</p>
+          <span class="step-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+          </span>
+          <span class="step-tag">ขั้นที่ 3</span>
+          <h3>AI ตรวจและครูช่วยตรวจสอบ</h3>
+          <p>AI ตรวจภาพอัตโนมัติ ถ้าไม่แน่ใจหรือผิดพลาด ครูแก้ผลได้</p>
         </div>
         <div class="card step-card">
-          <span class="step-num">4</span>
+          <span class="step-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          </span>
+          <span class="step-tag">ขั้นที่ 4</span>
           <h3>สะสม EcoPoints</h3>
           <p>คะแนนขึ้นกระดานคะแนน แข่งรักษ์โลกทั้งโรงเรียน</p>
         </div>
       </div>
     </section>
 
-    <!-- 2) แดชบอร์ด: กราฟจากข้อมูลตัวอย่าง 6 เดือน -->
-    <section id="dashboard" class="page">
-      <h1>แดชบอร์ด</h1>
-      <p class="page-sub">ภาพรวมการใช้ทรัพยากรของโรงเรียน (ข้อมูลตัวอย่าง)</p>
-      <div class="grid">
-        <div class="card">
-          <h2>การใช้ไฟฟ้า</h2>
-          <div class="chart" id="electricityChart"></div>
-          <p class="chart-note" id="electricityNote"></p>
-        </div>
-        <div class="card">
-          <h2>การใช้น้ำ</h2>
-          <div class="chart" id="waterChart"></div>
-          <p class="chart-note" id="waterNote"></p>
-        </div>
-        <div class="card">
-          <h2>ขยะที่เก็บได้</h2>
-          <div class="chart" id="wasteChart"></div>
-          <p class="chart-note" id="wasteNote"></p>
-        </div>
-        <div class="card">
-          <h2>ความคืบหน้ารีไซเคิล</h2>
-          <div class="progress"><div id="recycleBar"></div></div>
-          <p class="chart-note" id="recycleText"></p>
-        </div>
-        <div class="card">
-          <h2>การรีไซเคิลจากการสแกน AI</h2>
-          <div class="progress"><div id="schoolRecycleBar"></div></div>
-          <p class="chart-note" id="schoolRecycleText"></p>
-          <ul class="stat-list" id="recycleStats"></ul>
-        </div>
-        <div class="card">
-          <h2>กิจกรรมล่าสุด</h2>
-          <div id="recentActivities"></div>
-        </div>
-        <div class="card">
-          <h2>นักเรียนแนวหน้า</h2>
-          <ul class="stat-list" id="topStudents"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- AI สแกนรีไซเคิล -->
+    <!-- AI สแกนรีไซเคิล (ฟีเจอร์เด่นของแอป) -->
     <section id="scanner" class="page">
-      <h1>AI สแกนรีไซเคิล</h1>
-      <p class="page-sub">
-        ถ่ายรูปหรือเลือกไฟล์รูปขยะรีไซเคิล ระบบจะประเมินประเภท จำนวน และคะแนน (รองรับ JPG, PNG, WEBP)
-      </p>
+      <div class="scanner-head">
+        <h1>AI สแกนรีไซเคิล</h1>
+        <span class="feature-pill">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          ฟีเจอร์เด่นของแอป
+        </span>
+        <p class="page-sub">
+          ถ่ายรูปหรืออัปโหลดภาพขยะรีไซเคิล แล้วกดปุ่มสแกน —
+          AI จะประเมินประเภท จำนวน และคำนวณคะแนน EcoPoints (รองรับ JPG, PNG, WEBP) ถ้าไม่แน่ใจจะส่งให้ครูตรวจ
+        </p>
+      </div>
 
       <!-- แจ้งเตือนเมื่อยังไม่ล็อกอิน -->
       <div class="card form-card" id="scannerLoginNote" hidden>
@@ -144,63 +221,71 @@
       </div>
 
       <div id="scannerArea">
-        <div class="card form-card">
-          <h2>1) เลือกรูปภาพ</h2>
-          <div class="btn-row">
-            <button class="btn-primary" id="scanCameraBtn">ถ่ายรูปด้วยกล้อง</button>
-            <button class="btn-outline" id="scanFileBtn">เลือกไฟล์รูปจากเครื่อง</button>
+        <div class="scanner-card">
+          <!-- ไอคอนกล้องใหญ่ -->
+          <span class="scanner-camera-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          </span>
+          <h2>สแกนขยะรีไซเคิลด้วย AI</h2>
+          <p class="scanner-sub">เลือกรูปขยะรีไซเคิลจากกล้องหรือไฟล์ในเครื่อง แล้วกดปุ่มสแกนด้านล่าง</p>
+
+          <!-- โซนอัปโหลดรูป (ขอบเส้นประ) -->
+          <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="เลือกรูปภาพขยะ">
+            <span class="upload-icon">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            </span>
+            <p class="upload-title">คลิกเพื่อเลือกรูป หรือลากรูปมาวางที่นี่</p>
+            <p class="upload-sub">รองรับไฟล์ JPG, PNG และ WEBP</p>
           </div>
+
+          <div class="btn-row center">
+            <button class="btn-primary" id="scanCameraBtn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              ถ่ายรูป <span class="btn-en">Take Photo</span>
+            </button>
+            <button class="btn-outline" id="scanFileBtn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+              อัปโหลดรูป <span class="btn-en">Upload Image</span>
+            </button>
+          </div>
+
           <input type="file" id="scanCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
           <input type="file" id="scanFileInput" accept="image/jpeg,image/png,image/webp" hidden>
-          <p class="msg" id="scanFileMsg"></p>
-          <div id="scanPreview" class="scan-preview"></div>
-          <button class="btn-primary" id="scanAnalyzeBtn" hidden>ส่งภาพให้ AI วิเคราะห์</button>
-        </div>
-        <div id="scanResult" class="card form-card" hidden></div>
-      </div>
-    </section>
+          <p class="msg scanner-msg" id="scanFileMsg"></p>
 
-    <!-- 3) การจัดการขยะ: ฟอร์มแจ้งปัญหา + รายงานที่ส่งแล้ว -->
-    <section id="waste" class="page">
-      <h1>การจัดการขยะ</h1>
-      <p class="page-sub">เห็นปัญหาขยะในโรงเรียน แจ้งให้ทีม EcoSchool รู้ได้เลย</p>
-      <div class="card form-card">
-        <h2>แจ้งปัญหาขยะ</h2>
-        <label for="wasteCategory">ประเภทขยะ</label>
-        <select id="wasteCategory">
-          <option>ขยะพลาสติก</option>
-          <option>ขยะกระดาษ</option>
-          <option>ขยะอาหาร</option>
-          <option>ขยะอิเล็กทรอนิกส์</option>
-          <option>ขยะอันตราย</option>
-          <option>อื่น ๆ</option>
-        </select>
-        <label for="wasteDesc">รายละเอียดสั้น ๆ</label>
-        <textarea id="wasteDesc" placeholder="เช่น มีขวดพลาสติกเกลื่อนหน้าอาคาร 2"></textarea>
-        <button class="btn-primary" id="wasteSubmit">ส่งรายงาน</button>
-        <p class="msg" id="wasteMsg"></p>
+          <!-- พรีวิวรูปที่เลือก + แอนิเมชันเส้นสแกน (ใส่ด้วย JS) -->
+          <div id="scanPreview" class="scan-preview"></div>
+
+          <div class="btn-row center scan-actions">
+            <button class="btn-primary big" id="scanAnalyzeBtn" hidden>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+              สแกนขยะ <span class="btn-en">Scan Waste</span>
+            </button>
+            <button class="btn-danger" id="scanRemoveBtn" hidden>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+              ลบรูป <span class="btn-en">Remove Image</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ผลการวิเคราะห์ (ใส่เนื้อหาด้วย JS) -->
+        <div id="scanResult" class="card scan-result" hidden></div>
       </div>
-      <h2 class="section-title">รายงานที่ส่งแล้ว</h2>
-      <div id="wasteList" class="report-list"></div>
     </section>
 
     <!-- 4) ชาเลนจ์รักษ์โลก -->
     <section id="challenges" class="page">
       <h1>ชาเลนจ์รักษ์โลก</h1>
       <p class="page-sub" id="myPointsText">คะแนนสะสมของคุณ: 0 คะแนน</p>
+      <p class="msg" id="challengeMsg"></p>
       <div class="grid" id="challengeList"></div>
     </section>
 
     <!-- 5) กระดานคะแนน -->
     <section id="leaderboard" class="page">
       <h1>กระดานคะแนน</h1>
-      <p class="page-sub">ทำชาเลนจ์ให้สำเร็จเพื่อสะสมคะแนนและขึ้นอันดับ</p>
-      <div class="card form-card name-card" id="nameCard">
-        <h2>ชื่อของคุณ</h2>
-        <input id="myName" placeholder="เช่น ปอนด์ ม.4/2">
-        <button class="btn-primary" id="saveName">บันทึกชื่อ</button>
-        <p class="msg" id="nameMsg"></p>
-      </div>
+      <p class="page-sub">อันดับคะแนนของนักเรียนทุกบัญชี (หนึ่งบัญชีหนึ่งแถว)</p>
+      <p class="msg" id="leaderboardMsg"></p>
       <div class="card">
         <table>
           <thead>
@@ -218,45 +303,74 @@
       <div id="profileArea"></div>
     </section>
 
-    <!-- ครูตรวจสอบการรีไซเคิล -->
+    <!-- ครูตรวจสอบและจัดการระบบ -->
     <section id="teacher" class="page">
-      <h1>ครูตรวจสอบการรีไซเคิล</h1>
-      <p class="page-sub">ดูภาพและผลการตรวจ แก้จำนวนได้ถ้าไม่ตรง แล้วอนุมัติหรือปฏิเสธ — คะแนนเข้าบัญชีนักเรียนเมื่ออนุมัติเท่านั้น</p>
+      <h1>ระบบจัดการครู</h1>
+      <p class="page-sub">แดชบอร์ดสำหรับครู ตรวจภาพที่นักเรียนส่ง อนุมัติหรือปฏิเสธพร้อมเหตุผล และจัดการข้อมูลนักเรียนจากมือถือได้</p>
       <div id="teacherArea"></div>
     </section>
 
     <!-- สมัครสมาชิก -->
     <section id="signup" class="page">
       <h1>สมัครสมาชิก</h1>
-      <p class="page-sub">สร้างบัญชีนักเรียนเพื่อเก็บคะแนนและชาเลนจ์ไว้กับบัญชีของคุณเอง</p>
-      <div class="card form-card">
-        <h2>ข้อมูลสมาชิก</h2>
-        <label for="signupName">ชื่อ-นามสกุล</label>
-        <input id="signupName" placeholder="เช่น สมชาย ใจดี">
-        <label for="signupId">รหัสนักเรียน</label>
-        <input id="signupId" placeholder="เช่น 67123">
-        <label for="signupEmail">อีเมล</label>
-        <input id="signupEmail" type="email" placeholder="เช่น somchai@student.ac.th">
-        <label for="signupPassword">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
-        <input id="signupPassword" type="password" placeholder="พิมพ์รหัสผ่านที่ตั้งเอง">
-        <label for="signupConfirm">ยืนยันรหัสผ่าน</label>
-        <input id="signupConfirm" type="password" placeholder="พิมพ์รหัสผ่านซ้ำอีกครั้ง">
-        <label class="checkbox-label">
-          <input type="checkbox" id="signupTeacher"> สมัครเป็นบัญชีครู (ใช้ทดสอบหน้าตรวจอนุมัติ)
-        </label>
-        <button class="btn-primary" id="signupSubmit">สร้างบัญชี</button>
-        <p class="msg" id="signupMsg"></p>
-        <p class="demo-note">ระบบสาธิต: บัญชีเก็บในเบราว์เซอร์นี้เท่านั้น</p>
+      <p class="page-sub">เลือกประเภทบัญชีที่ต้องการสมัคร</p>
+
+      <div id="signupRoleChoice">
+        <div class="card form-card signup-role-card">
+          <h2>ฉันต้องการสมัครเป็น...</h2>
+          <div class="btn-row signup-role-buttons">
+            <button class="btn-primary big" id="chooseStudentSignup" type="button">ฉันเป็นนักเรียน</button>
+            <button class="btn-outline big" id="chooseTeacherSignup" type="button">ฉันเป็นครู</button>
+          </div>
+        </div>
       </div>
+
+      <div id="studentSignupForm" hidden>
+        <div class="card form-card">
+          <h2>สมัครบัญชีนักเรียน</h2>
+          <label for="studentSignupName">ชื่อ-นามสกุล</label>
+          <input id="studentSignupName" placeholder="เช่น สมชาย ใจดี">
+          <label for="studentSignupId">รหัสนักเรียน</label>
+          <input id="studentSignupId" placeholder="เช่น 67123">
+          <label for="studentSignupEmail">อีเมล</label>
+          <input id="studentSignupEmail" type="email" placeholder="เช่น somchai@student.ac.th">
+          <label for="studentSignupPassword">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+          <input id="studentSignupPassword" type="password" placeholder="พิมพ์รหัสผ่านที่ตั้งเอง">
+          <button class="btn-primary" id="studentSignupSubmit" type="button">สร้างบัญชีนักเรียน</button>
+          <p class="msg" id="studentSignupMsg"></p>
+          <p class="demo-note">ข้อมูลบัญชีและการส่งขยะเก็บในฐานข้อมูลกลางของโรงเรียน ใช้ได้ทุกอุปกรณ์</p>
+          <button class="link-btn signup-back" id="studentSignupBack" type="button">ย้อนกลับไปเลือกประเภทบัญชี</button>
+        </div>
+      </div>
+
+      <div id="teacherSignupForm" hidden>
+        <div class="card form-card">
+          <h2>สมัครบัญชีครู</h2>
+          <label for="teacherSignupName">ชื่อ-นามสกุล</label>
+          <input id="teacherSignupName" placeholder="เช่น ครูสมศรี ใจดี">
+          <label for="teacherSignupEmail">อีเมล</label>
+          <input id="teacherSignupEmail" type="email" placeholder="เช่น teacher@school.ac.th">
+          <label for="teacherSignupPassword">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+          <input id="teacherSignupPassword" type="password" placeholder="พิมพ์รหัสผ่านที่ตั้งเอง">
+          <p class="demo-warning" role="note">เดโม ห้ามกรอกเลขจริง</p>
+          <label for="teacherSignupCode">เลขบัตรประชาชน (ตัวเลขสมมติ 13 หลัก)</label>
+          <input id="teacherSignupCode" type="password" inputmode="numeric" pattern="[0-9]{13}" maxlength="13" autocomplete="off" placeholder="กรอกเลขสมมติ 13 หลัก">
+          <button class="btn-primary" id="teacherSignupSubmit" type="button">สร้างบัญชีครู</button>
+          <p class="msg" id="teacherSignupMsg"></p>
+          <p class="demo-note">ใช้ได้เฉพาะเลขสมมติที่ผู้ดูแลลงทะเบียนไว้ล่วงหน้าเท่านั้น ระบบเก็บเฉพาะค่าแฮชและใช้ได้ครั้งเดียว</p>
+          <button class="link-btn signup-back" id="teacherSignupBack" type="button">ย้อนกลับไปเลือกประเภทบัญชี</button>
+        </div>
+      </div>
+
       <p class="switch-page">มีบัญชีอยู่แล้ว? <button class="link-btn" data-goto="login">เข้าสู่ระบบ</button></p>
     </section>
 
     <!-- เข้าสู่ระบบ -->
     <section id="login" class="page">
       <h1>เข้าสู่ระบบ</h1>
-      <p class="page-sub">เข้าสู่ระบบเพื่อเก็บคะแนน EcoSchool ของคุณไว้กับบัญชีของคุณ</p>
+      <p class="page-sub">นักเรียนและครูใช้หน้าเข้าสู่ระบบเดียวกัน ระบบจะพาไปหน้าของแต่ละบทบาทให้เอง</p>
       <div class="card form-card">
-        <h2>บัญชีนักเรียน</h2>
+        <h2>บัญชีผู้ใช้</h2>
         <label for="loginEmail">อีเมล</label>
         <input id="loginEmail" type="email" placeholder="อีเมลที่ใช้สมัคร">
         <label for="loginPassword">รหัสผ่าน</label>
@@ -267,6 +381,28 @@
       <p class="switch-page">ยังไม่มีบัญชี? <button class="link-btn" data-goto="signup">สมัครสมาชิก</button></p>
     </section>
 
+    <!-- หน้าตั้งค่า -->
+    <section id="settings" class="page">
+      <h1>ตั้งค่า</h1>
+      <p class="page-sub">จัดการการแจ้งเตือนเสียงของ EcoSchool</p>
+      <div class="card settings-card">
+        <h2>เสียงเอฟเฟกต์</h2>
+        <p class="chart-note">เสียงสั้น ๆ 4 แบบ: สแกนสำเร็จ, ส่งรายงานสำเร็จ, อนุมัติ และได้เหรียญรางวัล</p>
+        <label class="sound-toggle-label" for="soundToggle">
+          <span class="sound-toggle-copy">
+            <strong>เสียงแจ้งเตือน</strong>
+            <span>เปิดหรือปิดเสียงเอฟเฟกต์ของแอป</span>
+          </span>
+          <span class="sound-switch">
+            <input type="checkbox" id="soundToggle" aria-describedby="soundStatus">
+            <span class="sound-slider" aria-hidden="true"></span>
+          </span>
+        </label>
+        <p class="sound-status" id="soundStatus" aria-live="polite">ปิดเสียงอยู่ (ค่าเริ่มต้น)</p>
+        <p class="note-text">เสียงเป็นเพียงการแจ้งเตือน ข้อความสถานะและเหตุผลบนหน้าจอยังแสดงครบเหมือนเดิม และค่าเริ่มต้นคือปิดเสียง</p>
+      </div>
+    </section>
+
     <!-- 6) หน้าเกี่ยวกับ -->
     <section id="about" class="page">
       <h1>เกี่ยวกับ EcoSchool</h1>
@@ -275,8 +411,8 @@
         <p>
           EcoSchool คือแอปของนักเรียน สำหรับช่วยกันดูแลโรงเรียนให้สะอาด
           ประหยัดพลังงาน และเป็นมิตรกับสิ่งแวดล้อม โดยรวมทุกอย่างไว้ในที่เดียว
-          ทั้งแดชบอร์ดการใช้ไฟฟ้า น้ำ และขยะ การแจ้งปัญหาขยะ
-          ชาเลนจ์รักษ์โลก และกระดานคะแนนที่ชวนทุกคนช่วยกันสะสมคะแนน
+          ทั้งการสแกนรีไซเคิล ภารกิจรักษ์โลก
+          และกระดานคะแนนที่ชวนทุกคนช่วยกันสะสมคะแนน
         </p>
         <h2>นักเรียนช่วยโลกได้อย่างไร</h2>
         <ul>
@@ -297,7 +433,67 @@
 
   </main>
 
-  <footer>EcoSchool • โปรเจกต์ Hackathon ของทีมนักเรียนโรงเรียนของเรา</footer>
+  <nav class="bottom-nav" aria-label="เมนูหลัก">
+    <button class="bottom-nav-btn" type="button" data-goto="home">
+      <span class="bottom-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+      <span>หน้าแรก</span>
+    </button>
+    <button class="bottom-nav-btn" type="button" data-goto="challenges">
+      <span class="bottom-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+      <span>ชาเลนจ์</span>
+    </button>
+    <button class="bottom-nav-btn bottom-nav-center" type="button" data-goto="scanner">
+      <span class="bottom-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
+      <span>สแกน</span>
+    </button>
+    <button class="bottom-nav-btn" type="button" data-goto="leaderboard">
+      <span class="bottom-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+      <span>กระดานคะแนน</span>
+    </button>
+    <button class="bottom-nav-btn" type="button" data-goto="profile">
+      <span class="bottom-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+      <span>โปรไฟล์</span>
+    </button>
+  </nav>
+
+  <div id="challengeModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="challengeModalTitle">
+      <h2 id="challengeModalTitle">ส่งงานชาเลนจ์</h2>
+      <p class="page-sub" id="challengeModalHint">ถ่ายรูปหรือเลือกรูปผลงาน แล้วดูตัวอย่างก่อนกดส่งให้ AI ตรวจ</p>
+      <div class="btn-row center">
+        <button class="btn-primary" id="challengeCameraBtn" type="button">ถ่ายรูป</button>
+        <button class="btn-outline" id="challengeFileBtn" type="button">เลือกรูป</button>
+      </div>
+      <input type="file" id="challengeCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+      <input type="file" id="challengeFileInput" accept="image/jpeg,image/png,image/webp" hidden>
+      <div id="challengePreviewWrap" class="challenge-preview" hidden>
+        <img id="challengePreviewImg" class="challenge-preview-img" alt="ตัวอย่างรูปที่จะส่ง">
+        <p class="chart-note" id="challengePreviewInfo"></p>
+      </div>
+      <p class="msg" id="challengeModalMsg"></p>
+      <div class="btn-row center">
+        <button class="btn-primary" id="challengeSendBtn" type="button" hidden>ส่งให้ AI ตรวจ</button>
+        <button class="btn-outline" id="challengeCancelBtn" type="button">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteAccountModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle">
+      <h2 id="deleteAccountTitle">ยืนยันการลบชื่อ</h2>
+      <p class="page-sub">ลบชื่อ "<strong id="deleteAccountName"></strong>" ออกจากกระดานคะแนนและลบบัญชีนี้ถาวรหรือไม่? คะแนนและประวัติทั้งหมดจะหายไป</p>
+      <p class="msg" id="deleteAccountMsg"></p>
+      <div class="btn-row center">
+        <button class="btn-danger" id="deleteAccountConfirm" type="button">ยืนยันลบชื่อ</button>
+        <button class="btn-outline" id="deleteAccountCancel" type="button">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span class="footer-leaf" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+    EcoSchool • โปรเจกต์ Hackathon ของทีมนักเรียนโรงเรียนของเรา
+  </footer>
 
   <script src="script.js"></script>
 </body>
