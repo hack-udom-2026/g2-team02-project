@@ -61,7 +61,18 @@ let publicStats = {
   recent: [],
 };
 let mySubmissions = [];
-let currentScan = { image: "", items: [], demo: false, scanToken: "", uncertain: false, reason: "" };
+let currentScan = {
+  items: [],
+  checks: { sameItem: null, correctBin: null, thrownInBin: null },
+  demo: false,
+  uncertain: false,
+  reason: "",
+  decision: "",
+  points: 0,
+  calculatedPoints: 0,
+  totalPoints: 0,
+  cooldownSeconds: 0,
+};
 
 const SOUND_PREF_KEY = "ecoschool_sound_enabled";
 const SOUND_PATTERNS = {
@@ -216,15 +227,47 @@ function syncAchievements(userId, badges) {
 }
 
 const RECYCLE_GOAL = 1000;
-const wastePoints = {
-  "plastic-bottle": { label: "ขวดพลาสติก", points: 3 },
-  "plastic-bag": { label: "ถุงพลาสติก", points: 2 },
-  "aluminum-can": { label: "กระป๋องอะลูมิเนียม", points: 4 },
-  "paper": { label: "กระดาษ", points: 1 },
-  "cardboard": { label: "กล่องกระดาษ", points: 2 },
-  "glass-bottle": { label: "ขวดแก้ว", points: 3 },
-  "metal-container": { label: "ภาชนะโลหะ", points: 3 },
+const wasteCategories = {
+  recycle: { label: "รีไซเคิล", bin: "ถังสีเหลือง", color: "#eab308", points: 5 },
+  hazardous: { label: "อันตราย", bin: "ถังสีแดง", color: "#dc2626", points: 8 },
+  organic: { label: "อินทรีย์", bin: "ถังสีเขียว", color: "#16a34a", points: 3 },
+  general: { label: "ทั่วไป", bin: "ถังสีน้ำเงิน", color: "#2563eb", points: 2 },
 };
+
+const legacyWasteLabels = {
+  "plastic-bottle": "ขวดพลาสติก",
+  "plastic-bag": "ถุงพลาสติก",
+  "aluminum-can": "กระป๋องอะลูมิเนียม",
+  "paper": "กระดาษ",
+  "cardboard": "กล่องกระดาษ",
+  "glass-bottle": "ขวดแก้ว",
+  "metal-container": "ภาชนะโลหะ",
+};
+
+function categoryInfo(category) {
+  return (
+    wasteCategories[category] || {
+      label: category || "ไม่ทราบประเภท",
+      bin: "ไม่ทราบสีถัง",
+      color: "#888888",
+      points: 0,
+    }
+  );
+}
+
+function itemCategory(item) {
+  if (item && wasteCategories[item.category]) return item.category;
+  if (item && item.type && legacyWasteLabels[item.type]) return "recycle";
+  return item ? item.category : "";
+}
+
+function itemLabel(item) {
+  if (item && item.name) return item.name;
+  if (item && item.type && legacyWasteLabels[item.type]) {
+    return legacyWasteLabels[item.type];
+  }
+  return item && (item.type || item.category) ? String(item.type || item.category) : "ขยะ";
+}
 
 function initFallingLeaves() {
   const field = document.getElementById("leafField");
@@ -273,14 +316,21 @@ function initFallingLeaves() {
 
 function itemsPoints(items) {
   return items.reduce((sum, item) => {
-    const info = wastePoints[item.type];
-    return sum + (info ? item.count * info.points : 0);
+    const category = itemCategory(item);
+    const info = categoryInfo(category);
+    const points = Number.isFinite(item.points)
+      ? item.points
+      : item.count * info.points;
+    return sum + (Number.isFinite(points) ? points : 0);
   }, 0);
 }
 
 function summaryText(items) {
   return items
-    .map((i) => (wastePoints[i.type] ? wastePoints[i.type].label : i.type) + " " + i.count)
+    .map((item) => {
+      const info = categoryInfo(itemCategory(item));
+      return itemLabel(item) + " (" + info.label + ") " + item.count;
+    })
     .join(", ");
 }
 
@@ -412,6 +462,8 @@ const ICONS = {
   package: svgWrap('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
   wine: svgWrap('<path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/>'),
   box: svgWrap('<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'),
+  recycle: svgWrap('<path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>'),
+  alert: svgWrap('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
 };
 
 function iconEl(name) {
@@ -420,14 +472,11 @@ function iconEl(name) {
   return span;
 }
 
-const wasteIcons = {
-  "plastic-bottle": "droplet",
-  "plastic-bag": "bag",
-  "aluminum-can": "disc",
-  "paper": "file",
-  "cardboard": "package",
-  "glass-bottle": "wine",
-  "metal-container": "box",
+const categoryIcons = {
+  recycle: "recycle",
+  organic: "leaf",
+  general: "trash",
+  hazardous: "alert",
 };
 
 function leaderboardRows() {
@@ -854,7 +903,7 @@ document.getElementById("teacherSignupSubmit").addEventListener("click", async (
 
   button.disabled = true;
   try {
-    await api("/api/auth/signup/teacher", {
+    const data = await api("/api/auth/signup/teacher", {
       method: "POST",
       body: { name, email, password, teacherId },
     });
@@ -862,7 +911,11 @@ document.getElementById("teacherSignupSubmit").addEventListener("click", async (
     document.getElementById("teacherSignupEmail").value = "";
     document.getElementById("teacherSignupPassword").value = "";
     document.getElementById("teacherSignupCode").value = "";
-    finishSignup(email);
+    currentUser = data.user;
+    msg.textContent = "";
+    msg.className = "msg";
+    await afterAuthChange();
+    showPage("teacher");
   } catch (err) {
     msg.textContent = err.message;
     msg.className = "msg error";
@@ -954,9 +1007,9 @@ function renderChallenges() {
 
   list.classList.remove("mission-grid");
   if (currentUser !== null) {
-    pointsText.textContent = "บัญชีครูใช้หน้าครูตรวจเพื่อตรวจงานภารกิจของนักเรียน";
+    pointsText.textContent = "บัญชีครูดูคะแนนและภารกิจของนักเรียนได้ที่หน้าตารางนักเรียน";
     list.appendChild(
-      noticeCard("หน้าภารกิจสำหรับบัญชีนักเรียน — ครูสามารถตรวจงานได้ที่หน้า \"ครูตรวจ\"")
+      noticeCard("หน้าภารกิจสำหรับบัญชีนักเรียน — ครูสามารถดูข้อมูลนักเรียนได้ที่หน้า \"ตารางนักเรียน\"")
     );
     return;
   }
@@ -1047,7 +1100,7 @@ function renderMissionCard(mission) {
     };
     drawTimer();
     missionTimerIds.push(setInterval(drawTimer, 1000));
-    const btn = el("button", "btn-primary mission-action", "ถ่ายรูปส่ง AI ตรวจ");
+    const btn = el("button", "btn-primary mission-action", "อัดวิดีโอส่งภารกิจ");
     btn.addEventListener("click", () => openChallengeModal(mission));
     card.appendChild(btn);
   } else if (mission.status === "expired") {
@@ -1095,91 +1148,358 @@ async function startMission(id) {
 }
 
 let challengeTarget = null;
-let challengeImage = "";
+let challengeFrames = [];
+let challengeDurationMs = 0;
 let challengeModalBusy = false;
+let challengeStream = null;
+let challengeRecorder = null;
+let challengeChunks = [];
+let challengeRecordStartedAt = 0;
+let challengeRecordTicker = null;
+let challengeBlobUrl = "";
 
+const CHALLENGE_MAX_VIDEO_MS = 10000;
+const CHALLENGE_FRAME_LABELS = ["ต้นคลิป", "กลางคลิป", "ท้ายคลิป"];
 const challengeModal = document.getElementById("challengeModal");
-const challengeCameraInput = document.getElementById("challengeCameraInput");
-const challengeFileInput = document.getElementById("challengeFileInput");
+const challengeLiveVideo = document.getElementById("challengeLiveVideo");
+const challengeTimer = document.getElementById("challengeTimer");
+const challengeStepHint = document.getElementById("challengeStepHint");
+const challengeRecordBtn = document.getElementById("challengeRecordBtn");
+const challengeRecordActions = document.getElementById("challengeRecordActions");
+const challengeStopBtn = document.getElementById("challengeStopBtn");
+const challengeCancelRecordBtn = document.getElementById("challengeCancelRecordBtn");
 const challengePreviewWrap = document.getElementById("challengePreviewWrap");
-const challengePreviewImg = document.getElementById("challengePreviewImg");
+const challengePreviewVideo = document.getElementById("challengePreviewVideo");
+const challengeFramePreview = document.getElementById("challengeFramePreview");
 const challengePreviewInfo = document.getElementById("challengePreviewInfo");
 const challengeSendBtn = document.getElementById("challengeSendBtn");
+const challengeReRecordBtn = document.getElementById("challengeReRecordBtn");
+const challengeCancelBtn = document.getElementById("challengeCancelBtn");
 const challengeModalMsg = document.getElementById("challengeModalMsg");
 
+function stopChallengeTicker() {
+  if (challengeRecordTicker !== null) {
+    clearInterval(challengeRecordTicker);
+    challengeRecordTicker = null;
+  }
+}
+
+function stopChallengeStream() {
+  if (challengeStream) {
+    challengeStream.getTracks().forEach((track) => track.stop());
+    challengeStream = null;
+  }
+  if (challengeLiveVideo) {
+    try {
+      challengeLiveVideo.pause();
+    } catch {
+    }
+    challengeLiveVideo.srcObject = null;
+  }
+}
+
 function clearChallengePreview() {
-  challengeImage = "";
-  challengePreviewImg.removeAttribute("src");
-  challengePreviewWrap.hidden = true;
-  challengePreviewInfo.textContent = "";
-  challengeSendBtn.hidden = true;
+  stopChallengeTicker();
+  if (challengeRecorder) {
+    challengeRecorder.onstop = null;
+    challengeRecorder.ondataavailable = null;
+    challengeRecorder.onerror = null;
+    if (challengeRecorder.state !== "inactive") {
+      try {
+        challengeRecorder.stop();
+      } catch {
+      }
+    }
+  }
+  challengeRecorder = null;
+  challengeChunks = [];
+  stopChallengeStream();
+  if (challengeBlobUrl) {
+    URL.revokeObjectURL(challengeBlobUrl);
+    challengeBlobUrl = "";
+  }
+  challengeFrames = [];
+  challengeDurationMs = 0;
+  if (challengeLiveVideo) {
+    challengeLiveVideo.hidden = true;
+    challengeLiveVideo.removeAttribute("src");
+  }
+  if (challengePreviewVideo) {
+    try {
+      challengePreviewVideo.pause();
+    } catch {
+    }
+    challengePreviewVideo.removeAttribute("src");
+  }
+  if (challengePreviewWrap) challengePreviewWrap.hidden = true;
+  if (challengeFramePreview) challengeFramePreview.innerHTML = "";
+  if (challengePreviewInfo) challengePreviewInfo.textContent = "";
+  if (challengeRecordBtn) {
+    challengeRecordBtn.hidden = false;
+    challengeRecordBtn.disabled = false;
+  }
+  if (challengeRecordActions) challengeRecordActions.hidden = true;
+  if (challengeStopBtn) challengeStopBtn.disabled = false;
+  if (challengeCancelRecordBtn) challengeCancelRecordBtn.disabled = false;
+  if (challengeTimer) challengeTimer.hidden = true;
+  if (challengeStepHint) challengeStepHint.hidden = true;
+  if (challengeSendBtn) {
+    challengeSendBtn.hidden = true;
+    challengeSendBtn.disabled = false;
+  }
+  if (challengeReRecordBtn) {
+    challengeReRecordBtn.hidden = true;
+    challengeReRecordBtn.disabled = false;
+  }
+  if (challengeCancelBtn) challengeCancelBtn.disabled = false;
 }
 
 function openChallengeModal(challenge) {
   challengeTarget = challenge;
   challengeModalBusy = false;
-  challengeCameraInput.value = "";
-  challengeFileInput.value = "";
   clearChallengePreview();
   challengeModalMsg.textContent = "";
   challengeModalMsg.className = "msg";
-  document.getElementById("challengeModalTitle").textContent = "ส่งงานภารกิจ: " + challenge.title;
+  document.getElementById("challengeModalTitle").textContent =
+    "ส่งงานภารกิจ: " + challenge.title;
   document.getElementById("challengeModalHint").textContent =
-    "ถ่ายรูปหรือเลือกรูปผลงานของภารกิจ \"" +
+    "อัดวิดีโอผลงานของภารกิจ \"" +
     challenge.title +
-    "\" ระบบจะย่อรูปให้ไม่เกิน 500 KB แล้วให้ตรวจตัวอย่างก่อนส่ง";
+    "\" จากกล้องในเว็บ ไม่เกิน 10 วินาที (ไม่มีเสียง) แล้วดูตัวอย่างก่อนกดส่งให้ AI ตรวจ";
   challengeModal.hidden = false;
 }
 
 function closeChallengeModal() {
   if (challengeModalBusy) return;
+  clearChallengePreview();
   challengeModal.hidden = true;
   challengeTarget = null;
-  clearChallengePreview();
+  challengeModalMsg.textContent = "";
+  challengeModalMsg.className = "msg";
 }
 
-async function handleChallengeFile(event) {
-  const file = event.target.files && event.target.files[0];
-  event.target.value = "";
-  if (!file) return;
-  const okTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!okTypes.includes(file.type)) {
-    challengeModalMsg.textContent = "รองรับเฉพาะไฟล์ JPG, PNG และ WEBP เท่านั้น";
+function challengeStepForElapsed(ms) {
+  if (ms < 8000) return "กำลังอัดวิดีโอผลงาน กรุณาแสดงกิจกรรมให้เห็นชัดเจน";
+  return "ใกล้ครบ 10 วินาทีแล้ว";
+}
+
+function updateChallengeTimer() {
+  const elapsed = Math.min(
+    CHALLENGE_MAX_VIDEO_MS,
+    performance.now() - challengeRecordStartedAt
+  );
+  challengeTimer.textContent = (elapsed / 1000).toFixed(1) + " / 10.0 วินาที";
+  challengeStepHint.textContent = challengeStepForElapsed(elapsed);
+  if (elapsed >= CHALLENGE_MAX_VIDEO_MS) stopChallengeRecording();
+}
+
+async function startChallengeRecording() {
+  challengeModalMsg.textContent = "";
+  challengeModalMsg.className = "msg";
+  if (
+    !navigator.mediaDevices ||
+    typeof navigator.mediaDevices.getUserMedia !== "function" ||
+    !window.MediaRecorder
+  ) {
+    challengeModalMsg.textContent =
+      "เบราว์เซอร์นี้ไม่รองรับการอัดวิดีโอจากกล้อง กรุณาใช้ Chrome หรือ Safari รุ่นใหม่ผ่าน HTTPS";
     challengeModalMsg.className = "msg error";
     return;
   }
   clearChallengePreview();
-  challengeModalMsg.textContent = "กำลังย่อรูป...";
-  challengeModalMsg.className = "msg";
-  challengeSendBtn.hidden = true;
-  const targetAtStart = challengeTarget;
+  challengeRecordBtn.disabled = true;
   try {
-    const result = await compressImageFile(file, 500 * 1024);
-    if (challengeTarget !== targetAtStart) return;
-    challengeImage = result.dataUrl;
-    challengePreviewImg.src = result.dataUrl;
-    challengePreviewWrap.hidden = false;
-    challengePreviewInfo.textContent =
-      "ขนาดไฟล์ประมาณ " + (result.bytes / 1024).toFixed(1) + " KB (ไม่เกิน 500 KB)";
-    challengeSendBtn.hidden = false;
-    challengeModalMsg.textContent = "";
-    challengeModalMsg.className = "msg";
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
+    });
+    challengeStream = stream;
+    challengeLiveVideo.srcObject = stream;
+    challengeLiveVideo.muted = true;
+    challengeLiveVideo.playsInline = true;
+    challengeLiveVideo.hidden = false;
+    try {
+      await challengeLiveVideo.play();
+    } catch {
+    }
+    const mimeType = pickVideoMimeType();
+    const recorder = mimeType
+      ? new MediaRecorder(stream, { mimeType })
+      : new MediaRecorder(stream);
+    challengeRecorder = recorder;
+    challengeChunks = [];
+    challengeDurationMs = 0;
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) challengeChunks.push(event.data);
+    };
+    recorder.onerror = () => {
+      challengeModalMsg.textContent = "อัดวิดีโอไม่สำเร็จ กรุณาลองใหม่";
+      challengeModalMsg.className = "msg error";
+      clearChallengePreview();
+    };
+    recorder.onstop = () => {
+      void handleChallengeRecordingStopped();
+    };
+    recorder.start();
+    challengeRecordStartedAt = performance.now();
+    challengeRecordBtn.hidden = true;
+    challengeRecordActions.hidden = false;
+    challengeStopBtn.disabled = false;
+    challengeCancelRecordBtn.disabled = false;
+    challengeTimer.hidden = false;
+    challengeStepHint.hidden = false;
+    challengeTimer.textContent = "0.0 / 10.0 วินาที";
+    challengeStepHint.textContent = challengeStepForElapsed(0);
+    stopChallengeTicker();
+    challengeRecordTicker = setInterval(updateChallengeTimer, 100);
   } catch (err) {
-    if (challengeTarget !== targetAtStart) return;
-    challengeModalMsg.textContent = err.message;
+    stopChallengeStream();
+    challengeRecordBtn.hidden = false;
+    challengeRecordBtn.disabled = false;
+    challengeRecordActions.hidden = true;
+    challengeTimer.hidden = true;
+    challengeStepHint.hidden = true;
+    const name = err && err.name ? err.name : "";
+    let message = "เปิดกล้องไม่สำเร็จ กรุณาอนุญาตให้ใช้กล้องและลองใหม่";
+    if (name === "NotAllowedError" || name === "SecurityError") {
+      message =
+        "ไม่ได้รับอนุญาตให้ใช้กล้อง กรุณาอนุญาตกล้องในเบราว์เซอร์แล้วลองใหม่";
+    } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+      message = "ไม่พบกล้องหลังบนอุปกรณ์นี้";
+    } else if (name === "NotReadableError" || name === "TrackStartError") {
+      message = "กล้องถูกใช้งานอยู่โดยแอปอื่น กรุณาปิดแล้วลองใหม่";
+    }
+    challengeModalMsg.textContent = message;
     challengeModalMsg.className = "msg error";
   }
 }
 
-document.getElementById("challengeCameraBtn").addEventListener("click", () => {
-  challengeCameraInput.click();
+function stopChallengeRecording() {
+  stopChallengeTicker();
+  const elapsed = Math.min(
+    CHALLENGE_MAX_VIDEO_MS,
+    Math.round(performance.now() - challengeRecordStartedAt)
+  );
+  challengeDurationMs = elapsed;
+  challengeStopBtn.disabled = true;
+  challengeCancelRecordBtn.disabled = true;
+  challengeStepHint.textContent = "กำลังดึง 3 เฟรมจากคลิป...";
+  if (challengeRecorder && challengeRecorder.state !== "inactive") {
+    try {
+      challengeRecorder.stop();
+    } catch {
+      clearChallengePreview();
+    }
+  }
+}
+
+async function handleChallengeRecordingStopped() {
+  stopChallengeTicker();
+  stopChallengeStream();
+  challengeLiveVideo.hidden = true;
+  challengeRecordActions.hidden = true;
+  challengeTimer.hidden = true;
+  challengeStepHint.hidden = true;
+  const chunks = challengeChunks;
+  challengeChunks = [];
+  const type = (challengeRecorder && challengeRecorder.mimeType) || "video/webm";
+  challengeRecorder = null;
+  if (chunks.length === 0) {
+    challengeModalMsg.textContent = "ไม่พบข้อมูลวิดีโอ กรุณาอัดใหม่";
+    challengeModalMsg.className = "msg error";
+    challengeRecordBtn.hidden = false;
+    return;
+  }
+  if (challengeDurationMs < 300) {
+    challengeModalMsg.textContent = "คลิปสั้นเกินไป กรุณาอัดใหม่";
+    challengeModalMsg.className = "msg error";
+    challengeRecordBtn.hidden = false;
+    return;
+  }
+  const blob = new Blob(chunks, { type });
+  if (challengeBlobUrl) URL.revokeObjectURL(challengeBlobUrl);
+  challengeBlobUrl = URL.createObjectURL(blob);
+  try {
+    challengeFrames = await extractScanFrames(
+      challengeBlobUrl,
+      challengeDurationMs
+    );
+  } catch (err) {
+    challengeFrames = [];
+    challengeModalMsg.textContent =
+      err.message || "ดึงเฟรมจากวิดีโอไม่สำเร็จ กรุณาอัดใหม่";
+    challengeModalMsg.className = "msg error";
+    challengeRecordBtn.hidden = false;
+    if (challengeBlobUrl) {
+      URL.revokeObjectURL(challengeBlobUrl);
+      challengeBlobUrl = "";
+    }
+    return;
+  }
+  if (challengeFrames.length !== 3) {
+    challengeFrames = [];
+    challengeModalMsg.textContent = "ดึงเฟรมไม่ครบ 3 เฟรม กรุณาอัดใหม่";
+    challengeModalMsg.className = "msg error";
+    challengeRecordBtn.hidden = false;
+    return;
+  }
+  showChallengePreview();
+}
+
+function showChallengePreview() {
+  challengePreviewVideo.src = challengeBlobUrl;
+  challengePreviewVideo.muted = true;
+  challengePreviewVideo.controls = true;
+  challengePreviewVideo.playsInline = true;
+  try {
+    challengePreviewVideo.load();
+  } catch {
+  }
+  challengeFramePreview.innerHTML = "";
+  challengeFrames.forEach((dataUrl, index) => {
+    const figure = el("figure", "scan-frame");
+    const img = document.createElement("img");
+    img.src = dataUrl;
+    img.alt = CHALLENGE_FRAME_LABELS[index];
+    figure.append(
+      img,
+      el("figcaption", "scan-frame-label", CHALLENGE_FRAME_LABELS[index])
+    );
+    challengeFramePreview.appendChild(figure);
+  });
+  challengePreviewWrap.hidden = false;
+  challengePreviewInfo.textContent =
+    "ตัวอย่างคลิป " +
+    (challengeDurationMs / 1000).toFixed(1) +
+    " วินาที • ระบบส่งให้ AI เฉพาะ 3 เฟรมขนาดเล็ก ไม่เก็บไฟล์วิดีโอ";
+  challengeRecordBtn.hidden = true;
+  challengeSendBtn.hidden = false;
+  challengeSendBtn.disabled = false;
+  challengeReRecordBtn.hidden = false;
+  challengeReRecordBtn.disabled = false;
+  challengeModalMsg.textContent = "";
+  challengeModalMsg.className = "msg";
+}
+
+challengeRecordBtn.addEventListener("click", () => {
+  void startChallengeRecording();
 });
-document.getElementById("challengeFileBtn").addEventListener("click", () => {
-  challengeFileInput.click();
+challengeStopBtn.addEventListener("click", stopChallengeRecording);
+challengeCancelRecordBtn.addEventListener("click", () => {
+  clearChallengePreview();
+  challengeModalMsg.textContent = "";
+  challengeModalMsg.className = "msg";
 });
-challengeCameraInput.addEventListener("change", handleChallengeFile);
-challengeFileInput.addEventListener("change", handleChallengeFile);
-document.getElementById("challengeCancelBtn").addEventListener("click", closeChallengeModal);
+challengeReRecordBtn.addEventListener("click", () => {
+  clearChallengePreview();
+  challengeModalMsg.textContent = "";
+  challengeModalMsg.className = "msg";
+});
+challengeCancelBtn.addEventListener("click", closeChallengeModal);
 challengeModal.addEventListener("click", (e) => {
   if (e.target === challengeModal) closeChallengeModal();
 });
@@ -1188,20 +1508,34 @@ document.addEventListener("keydown", (e) => {
 });
 
 challengeSendBtn.addEventListener("click", async () => {
-  if (challengeTarget === null || challengeImage === "" || challengeModalBusy) return;
+  if (
+    challengeTarget === null ||
+    challengeFrames.length !== 3 ||
+    challengeModalBusy
+  ) {
+    return;
+  }
   challengeModalBusy = true;
   challengeSendBtn.disabled = true;
-  challengeModalMsg.textContent = "กำลังส่งงานให้ครูตรวจ...";
+  challengeReRecordBtn.disabled = true;
+  challengeModalMsg.textContent = "กำลังส่ง 3 เฟรมให้ AI ตรวจ...";
   challengeModalMsg.className = "msg";
   const title = challengeTarget.title;
   const id = challengeTarget.id;
   try {
     const data = await api("/api/challenges/" + id + "/submit", {
       method: "POST",
-      body: { image: challengeImage },
+      body: {
+        frames: challengeFrames,
+        durationMs: Math.min(
+          CHALLENGE_MAX_VIDEO_MS,
+          Math.max(1, Math.round(challengeDurationMs))
+        ),
+      },
     });
     challengeModalBusy = false;
     challengeSendBtn.disabled = false;
+    challengeReRecordBtn.disabled = false;
     closeChallengeModal();
     if (currentUser !== null && data.studentPoints !== undefined) {
       currentUser.points = data.studentPoints;
@@ -1217,20 +1551,21 @@ challengeSendBtn.addEventListener("click", async () => {
         " คะแนน" +
         (decision.reason ? " — " + decision.reason : "");
       notice.className = "msg ok";
-    } else if (decision.status === "rejected") {
+    } else if (decision.status === "pending") {
+      notice.textContent =
+        "AI ไม่แน่ใจภารกิจ \"" +
+        title +
+        "\": " +
+        (decision.reason || "กรุณาอัดวิดีโอใหม่") +
+        " — อัดวิดีโอส่งภารกิจอีกครั้งได้เลย";
+      notice.className = "msg error";
+    } else {
       notice.textContent =
         "ไม่ผ่านภารกิจ \"" +
         title +
         "\": " +
-        (decision.reason || "ภาพไม่ตรงกับภารกิจ");
+        (decision.reason || "คลิปไม่ตรงกับภารกิจ");
       notice.className = "msg error";
-    } else {
-      notice.textContent =
-        "ส่งงาน \"" +
-        title +
-        "\" แล้ว รอครูตรวจ" +
-        (decision.reason ? " — " + decision.reason : "");
-      notice.className = "msg ok";
     }
     if (decision.status === "approved") playSound("teacherApproval");
     await Promise.all([loadChallenges(), loadStats(), loadLeaderboard()]);
@@ -1238,132 +1573,511 @@ challengeSendBtn.addEventListener("click", async () => {
   } catch (err) {
     challengeModalBusy = false;
     challengeSendBtn.disabled = false;
+    challengeReRecordBtn.disabled = false;
     challengeModalMsg.textContent = err.message;
     challengeModalMsg.className = "msg error";
   }
 });
 
-const uploadZone = document.getElementById("uploadZone");
 const scanPreview = document.getElementById("scanPreview");
 const scanAnalyzeBtn = document.getElementById("scanAnalyzeBtn");
 const scanRemoveBtn = document.getElementById("scanRemoveBtn");
 const scanFileMsg = document.getElementById("scanFileMsg");
+const scanRecordBtn = document.getElementById("scanRecordBtn");
+const scanLiveVideo = document.getElementById("scanLiveVideo");
+const scanTimer = document.getElementById("scanTimer");
+const scanStepHint = document.getElementById("scanStepHint");
+const scanRecordActions = document.getElementById("scanRecordActions");
+const scanStopBtn = document.getElementById("scanStopBtn");
+const scanCancelBtn = document.getElementById("scanCancelBtn");
 
-document.getElementById("scanCameraBtn").addEventListener("click", () => {
-  document.getElementById("scanCameraInput").click();
-});
-document.getElementById("scanFileBtn").addEventListener("click", () => {
-  document.getElementById("scanFileInput").click();
-});
-["scanCameraInput", "scanFileInput"].forEach((id) => {
-  document.getElementById(id).addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (file) readFile(file);
-  });
-});
+const MAX_SCAN_VIDEO_MS = 10000;
+const SCAN_FRAME_LABELS = ["1 ถือขยะ", "2 กำลังทิ้ง", "3 ขยะอยู่ในถัง"];
+let scanStream = null;
+let scanRecorder = null;
+let scanChunks = [];
+let scanRecordingStartedAt = 0;
+let scanRecordedDurationMs = 0;
+let scanRecordTicker = null;
+let scanFrames = [];
+let scanBlobUrl = "";
 
-uploadZone.addEventListener("click", () => {
-  document.getElementById("scanFileInput").click();
-});
-uploadZone.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    document.getElementById("scanFileInput").click();
+function stopScanTicker() {
+  if (scanRecordTicker !== null) {
+    clearInterval(scanRecordTicker);
+    scanRecordTicker = null;
   }
-});
-uploadZone.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  uploadZone.classList.add("drag-over");
-});
-uploadZone.addEventListener("dragleave", () => uploadZone.classList.remove("drag-over"));
-uploadZone.addEventListener("drop", (e) => {
-  e.preventDefault();
-  uploadZone.classList.remove("drag-over");
-  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  if (file) readFile(file);
-});
+}
 
-function readFile(file) {
-  const okTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!okTypes.includes(file.type)) {
-    scanFileMsg.textContent = "รองรับเฉพาะไฟล์ JPG, PNG และ WEBP เท่านั้น";
+function stopCameraTracks() {
+  if (scanStream) {
+    scanStream.getTracks().forEach((track) => track.stop());
+    scanStream = null;
+  }
+  if (scanLiveVideo) {
+    try {
+      scanLiveVideo.pause();
+    } catch {
+    }
+    scanLiveVideo.srcObject = null;
+  }
+}
+
+function resetScanState() {
+  stopScanTicker();
+  if (scanRecorder) {
+    scanRecorder.onstop = null;
+    scanRecorder.ondataavailable = null;
+    scanRecorder.onerror = null;
+    if (scanRecorder.state !== "inactive") {
+      try {
+        scanRecorder.stop();
+      } catch {
+      }
+    }
+  }
+  scanRecorder = null;
+  scanChunks = [];
+  stopCameraTracks();
+  if (scanBlobUrl) {
+    URL.revokeObjectURL(scanBlobUrl);
+    scanBlobUrl = "";
+  }
+  if (scanLiveVideo) {
+    scanLiveVideo.hidden = true;
+    scanLiveVideo.removeAttribute("src");
+  }
+  scanFrames = [];
+  scanRecordedDurationMs = 0;
+  scanPreview.innerHTML = "";
+  if (scanRecordBtn) {
+    scanRecordBtn.hidden = false;
+    scanRecordBtn.disabled = false;
+  }
+  if (scanRecordActions) scanRecordActions.hidden = true;
+  if (scanStopBtn) scanStopBtn.disabled = false;
+  if (scanCancelBtn) scanCancelBtn.disabled = false;
+  if (scanTimer) scanTimer.hidden = true;
+  if (scanStepHint) scanStepHint.hidden = true;
+  if (scanAnalyzeBtn) {
+    scanAnalyzeBtn.hidden = true;
+    scanAnalyzeBtn.disabled = false;
+  }
+  if (scanRemoveBtn) {
+    scanRemoveBtn.hidden = true;
+    scanRemoveBtn.disabled = false;
+  }
+  hideScanResult();
+}
+
+function pickVideoMimeType() {
+  if (
+    !window.MediaRecorder ||
+    typeof window.MediaRecorder.isTypeSupported !== "function"
+  ) {
+    return "";
+  }
+  const types = [
+    "video/mp4",
+    "video/mp4;codecs=avc1",
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
+    "video/webm",
+  ];
+  for (const type of types) {
+    if (window.MediaRecorder.isTypeSupported(type)) return type;
+  }
+  return "";
+}
+
+function scanStepForElapsed(ms) {
+  if (ms < 3200) return "ขั้นที่ 1: ถือขยะให้เห็นชัด";
+  if (ms < 6800) return "ขั้นที่ 2: กำลังทิ้งลงถังให้ถูกประเภท";
+  return "ขั้นที่ 3: ให้เห็นขยะอยู่ในถัง";
+}
+
+function updateScanTimer() {
+  const elapsed = Math.min(
+    MAX_SCAN_VIDEO_MS,
+    performance.now() - scanRecordingStartedAt
+  );
+  scanTimer.textContent = (elapsed / 1000).toFixed(1) + " / 10.0 วินาที";
+  scanStepHint.textContent = scanStepForElapsed(elapsed);
+  if (elapsed >= MAX_SCAN_VIDEO_MS) stopScanRecording();
+}
+
+async function startScanRecording() {
+  scanFileMsg.textContent = "";
+  scanFileMsg.className = "msg";
+  if (
+    !navigator.mediaDevices ||
+    typeof navigator.mediaDevices.getUserMedia !== "function" ||
+    !window.MediaRecorder
+  ) {
+    scanFileMsg.textContent =
+      "เบราว์เซอร์นี้ไม่รองรับการอัดวิดีโอจากกล้อง กรุณาใช้ Chrome หรือ Safari รุ่นใหม่ผ่าน HTTPS";
     scanFileMsg.className = "msg error";
     return;
   }
-  scanFileMsg.textContent = "";
-  scanFileMsg.className = "msg";
-  const reader = new FileReader();
-  reader.onload = async () => {
-    currentScan.image = await shrinkImage(reader.result);
-    showScanImage();
-  };
-  reader.readAsDataURL(file);
+  resetScanState();
+  scanRecordBtn.disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
+    });
+    scanStream = stream;
+    scanLiveVideo.srcObject = stream;
+    scanLiveVideo.muted = true;
+    scanLiveVideo.playsInline = true;
+    scanLiveVideo.hidden = false;
+    try {
+      await scanLiveVideo.play();
+    } catch {
+    }
+    const mimeType = pickVideoMimeType();
+    const recorder = mimeType
+      ? new MediaRecorder(stream, { mimeType })
+      : new MediaRecorder(stream);
+    scanRecorder = recorder;
+    scanChunks = [];
+    scanRecordedDurationMs = 0;
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) scanChunks.push(event.data);
+    };
+    recorder.onerror = () => {
+      scanFileMsg.textContent = "อัดวิดีโอไม่สำเร็จ กรุณาลองใหม่";
+      scanFileMsg.className = "msg error";
+      resetScanState();
+    };
+    recorder.onstop = () => {
+      void handleScanRecordingStopped();
+    };
+    recorder.start();
+    scanRecordingStartedAt = performance.now();
+    scanRecordBtn.hidden = true;
+    scanRecordActions.hidden = false;
+    scanStopBtn.disabled = false;
+    scanCancelBtn.disabled = false;
+    scanTimer.hidden = false;
+    scanStepHint.hidden = false;
+    scanTimer.textContent = "0.0 / 10.0 วินาที";
+    scanStepHint.textContent = scanStepForElapsed(0);
+    stopScanTicker();
+    scanRecordTicker = setInterval(updateScanTimer, 100);
+  } catch (err) {
+    stopCameraTracks();
+    scanRecordBtn.hidden = false;
+    scanRecordBtn.disabled = false;
+    scanRecordActions.hidden = true;
+    scanTimer.hidden = true;
+    scanStepHint.hidden = true;
+    const name = err && err.name ? err.name : "";
+    let message = "เปิดกล้องไม่สำเร็จ กรุณาอนุญาตให้ใช้กล้องและลองใหม่";
+    if (name === "NotAllowedError" || name === "SecurityError") {
+      message = "ไม่ได้รับอนุญาตให้ใช้กล้อง กรุณาอนุญาตกล้องในเบราว์เซอร์แล้วลองใหม่";
+    } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+      message = "ไม่พบกล้องหลังบนอุปกรณ์นี้";
+    } else if (name === "NotReadableError" || name === "TrackStartError") {
+      message = "กล้องถูกใช้งานอยู่โดยแอปอื่น กรุณาปิดแล้วลองใหม่";
+    }
+    scanFileMsg.textContent = message;
+    scanFileMsg.className = "msg error";
+  }
 }
 
-function showScanImage() {
-  uploadZone.hidden = true;
+function stopScanRecording() {
+  stopScanTicker();
+  const elapsed = Math.min(
+    MAX_SCAN_VIDEO_MS,
+    Math.round(performance.now() - scanRecordingStartedAt)
+  );
+  scanRecordedDurationMs = elapsed;
+  scanStopBtn.disabled = true;
+  scanCancelBtn.disabled = true;
+  scanStepHint.textContent = "กำลังดึง 3 เฟรมจากคลิป...";
+  if (scanRecorder && scanRecorder.state !== "inactive") {
+    try {
+      scanRecorder.stop();
+    } catch {
+      resetScanState();
+    }
+  }
+}
+
+function waitVideoEvent(video, eventName, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("อ่านวิดีโอเกินเวลา กรุณาอัดใหม่"));
+    }, timeoutMs);
+    const onOk = () => {
+      cleanup();
+      resolve();
+    };
+    const onErr = () => {
+      cleanup();
+      reject(new Error("โหลดวิดีโอไม่สำเร็จ กรุณาอัดใหม่"));
+    };
+    function cleanup() {
+      clearTimeout(timeout);
+      video.removeEventListener(eventName, onOk);
+      video.removeEventListener("error", onErr);
+    }
+    video.addEventListener(eventName, onOk);
+    video.addEventListener("error", onErr);
+  });
+}
+
+function seekScanVideo(video, targetTime) {
+  return new Promise((resolve, reject) => {
+    if (Math.abs(video.currentTime - targetTime) < 0.02 && video.readyState >= 2) {
+      resolve();
+      return;
+    }
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("เลื่อนตำแหน่งวิดีโอไม่สำเร็จ กรุณาอัดใหม่"));
+    }, 8000);
+    const onSeeked = () => {
+      cleanup();
+      resolve();
+    };
+    const onErr = () => {
+      cleanup();
+      reject(new Error("อ่านวิดีโอไม่สำเร็จ กรุณาอัดใหม่"));
+    };
+    function cleanup() {
+      clearTimeout(timeout);
+      video.removeEventListener("seeked", onSeeked);
+      video.removeEventListener("error", onErr);
+    }
+    video.addEventListener("seeked", onSeeked);
+    video.addEventListener("error", onErr);
+    try {
+      video.currentTime = targetTime;
+    } catch (err) {
+      cleanup();
+      reject(err);
+    }
+  });
+}
+
+function captureScanFrame(video) {
+  const width = video.videoWidth || 0;
+  const height = video.videoHeight || 0;
+  if (width === 0 || height === 0) {
+    throw new Error("ไม่สามารถอ่านขนาดวิดีโอได้ กรุณาอัดใหม่");
+  }
+  let maxSide = 480;
+  let quality = 0.65;
+  let dataUrl = "";
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const scale = Math.min(1, maxSide / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("เบราว์เซอร์นี้ไม่รองรับการดึงเฟรมวิดีโอ");
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+    if (dataUrlBytes(dataUrl) <= 250 * 1024) break;
+    if (quality > 0.4) quality -= 0.08;
+    else maxSide = Math.round(maxSide * 0.8);
+  }
+  return dataUrl;
+}
+
+function extractScanFrames(url, recordedMs) {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.setAttribute("playsinline", "");
+    video.className = "video-processing";
+    document.body.appendChild(video);
+    let finished = false;
+    let started = false;
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("อ่านวิดีโอเกินเวลา กรุณาอัดใหม่"));
+    }, 15000);
+    function cleanup() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      video.removeAttribute("src");
+      try {
+        video.load();
+      } catch {
+      }
+      video.remove();
+    }
+    async function run() {
+      try {
+        let duration = Number(video.duration);
+        if (!Number.isFinite(duration) || duration <= 0) {
+          duration = recordedMs / 1000;
+        }
+        duration = Math.min(Math.max(duration, 0.1), 10);
+        const fractions = [0.12, 0.5, 0.88];
+        const frames = [];
+        for (const fraction of fractions) {
+          if (video.readyState < 2) {
+            await waitVideoEvent(video, "loadeddata", 8000);
+          }
+          const target = Math.max(
+            0,
+            Math.min(duration - 0.04, duration * fraction)
+          );
+          await seekScanVideo(video, target);
+          frames.push(captureScanFrame(video));
+        }
+        if (finished) return;
+        cleanup();
+        resolve(frames);
+      } catch (err) {
+        cleanup();
+        reject(err);
+      }
+    }
+    function start() {
+      if (started || finished) return;
+      started = true;
+      void run();
+    }
+    video.addEventListener("loadeddata", start, { once: true });
+    video.addEventListener(
+      "error",
+      () => {
+        clearTimeout(timeout);
+        cleanup();
+        reject(new Error("โหลดวิดีโอไม่สำเร็จ กรุณาอัดใหม่"));
+      },
+      { once: true }
+    );
+    video.src = url;
+    video.load();
+    if (video.readyState >= 2) start();
+  });
+}
+
+async function handleScanRecordingStopped() {
+  stopScanTicker();
+  stopCameraTracks();
+  scanLiveVideo.hidden = true;
+  scanRecordActions.hidden = true;
+  scanTimer.hidden = true;
+  scanStepHint.hidden = true;
+  const chunks = scanChunks;
+  scanChunks = [];
+  const type = (scanRecorder && scanRecorder.mimeType) || "video/webm";
+  scanRecorder = null;
+  if (chunks.length === 0) {
+    scanFileMsg.textContent = "ไม่พบข้อมูลวิดีโอ กรุณาอัดใหม่";
+    scanFileMsg.className = "msg error";
+    scanRecordBtn.hidden = false;
+    return;
+  }
+  if (scanRecordedDurationMs < 300) {
+    scanFileMsg.textContent = "คลิปสั้นเกินไป กรุณาอัดใหม่";
+    scanFileMsg.className = "msg error";
+    scanRecordBtn.hidden = false;
+    return;
+  }
+  const blob = new Blob(chunks, { type });
+  if (scanBlobUrl) URL.revokeObjectURL(scanBlobUrl);
+  scanBlobUrl = URL.createObjectURL(blob);
+  try {
+    scanFrames = await extractScanFrames(scanBlobUrl, scanRecordedDurationMs);
+  } catch (err) {
+    scanFrames = [];
+    scanFileMsg.textContent =
+      err.message || "ดึงเฟรมจากวิดีโอไม่สำเร็จ กรุณาอัดใหม่";
+    scanFileMsg.className = "msg error";
+    scanRecordBtn.hidden = false;
+    if (scanBlobUrl) {
+      URL.revokeObjectURL(scanBlobUrl);
+      scanBlobUrl = "";
+    }
+    return;
+  }
+  if (scanBlobUrl) {
+    URL.revokeObjectURL(scanBlobUrl);
+    scanBlobUrl = "";
+  }
+  showScanFrames();
+}
+
+function showScanFrames() {
   hideScanResult();
   scanPreview.innerHTML = "";
-  const wrap = el("div", "preview-wrap");
-  const img = document.createElement("img");
-  img.src = currentScan.image;
-  img.alt = "รูปขยะที่เลือกไว้";
-  const overlay = el("div", "scan-overlay");
+  const grid = el("div", "scan-frame-grid");
+  const overlay = el("div", "scan-frame-overlay");
   overlay.setAttribute("aria-hidden", "true");
   overlay.innerHTML =
-    '<span class="scan-line"></span>' +
-    '<p class="scan-loading-text"><span class="dot-spinner"></span>AI is analyzing your waste...</p>';
-  wrap.append(img, overlay);
+    '<p class="scan-loading-text"><span class="dot-spinner"></span>AI กำลังตรวจ 3 เฟรม...</p>';
+  scanFrames.forEach((dataUrl, index) => {
+    const figure = el("figure", "scan-frame");
+    const img = document.createElement("img");
+    img.src = dataUrl;
+    img.alt = SCAN_FRAME_LABELS[index];
+    figure.append(img, el("figcaption", "scan-frame-label", SCAN_FRAME_LABELS[index]));
+    grid.appendChild(figure);
+  });
+  const wrap = el("div", "scan-frame-wrap");
+  wrap.append(grid, overlay);
   scanPreview.appendChild(wrap);
+  scanRecordBtn.hidden = true;
   scanAnalyzeBtn.hidden = false;
+  scanAnalyzeBtn.disabled = false;
   scanRemoveBtn.hidden = false;
+  scanRemoveBtn.disabled = false;
+  scanFileMsg.textContent = "";
+  scanFileMsg.className = "msg";
 }
 
 function removeScanImage() {
-  currentScan = { image: "", items: [], demo: false, scanToken: "", uncertain: false, reason: "" };
-  scanPreview.innerHTML = "";
-  scanAnalyzeBtn.hidden = true;
-  scanRemoveBtn.hidden = true;
-  uploadZone.hidden = false;
-  hideScanResult();
+  resetScanState();
   scanFileMsg.textContent = "";
   scanFileMsg.className = "msg";
 }
+
+function cancelScanRecording() {
+  resetScanState();
+  scanFileMsg.textContent = "";
+  scanFileMsg.className = "msg";
+}
+
+scanRecordBtn.addEventListener("click", () => {
+  void startScanRecording();
+});
+scanStopBtn.addEventListener("click", stopScanRecording);
+scanCancelBtn.addEventListener("click", cancelScanRecording);
 scanRemoveBtn.addEventListener("click", removeScanImage);
+window.addEventListener("pagehide", () => {
+  resetScanState();
+});
 
 function hideScanResult() {
   const box = document.getElementById("scanResult");
+  if (!box) return;
   box.hidden = true;
   box.innerHTML = "";
 }
 
-function shrinkImage(dataUrl) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const longest = Math.max(img.width || 0, img.height || 0);
-        const scale = longest === 0 ? 1 : Math.min(1, 480 / longest);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round((img.width || 480) * scale));
-        canvas.height = Math.max(1, Math.round((img.height || 480) * scale));
-        const ctx = canvas.getContext && canvas.getContext("2d");
-        if (!ctx) return resolve(dataUrl);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.7));
-      } catch {
-        resolve(dataUrl);
-      }
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
-  });
-}
-
 scanAnalyzeBtn.addEventListener("click", async () => {
-  if (currentScan.image === "") return;
-  const wrap = scanPreview.querySelector(".preview-wrap");
+  if (scanFrames.length !== 3) return;
+  const wrap = scanPreview.querySelector(".scan-frame-wrap");
   if (wrap) wrap.classList.add("scanning");
   scanAnalyzeBtn.disabled = true;
   scanRemoveBtn.disabled = true;
@@ -1373,21 +2087,60 @@ scanAnalyzeBtn.addEventListener("click", async () => {
   try {
     const result = await api("/api/scan", {
       method: "POST",
-      body: { image: currentScan.image },
+      body: {
+        frames: scanFrames,
+        durationMs: Math.min(
+          MAX_SCAN_VIDEO_MS,
+          Math.max(1, Math.round(scanRecordedDurationMs))
+        ),
+      },
     });
     const elapsed = Date.now() - startedAt;
-    if (elapsed < 2600) {
-      await new Promise((resolve) => setTimeout(resolve, 2600 - elapsed));
+    if (elapsed < 1500) {
+      await new Promise((resolve) => setTimeout(resolve, 1500 - elapsed));
     }
-    currentScan.items = result.items || [];
+    const items = result.items || [];
+    currentScan.items = items;
+    currentScan.checks = result.checks || {
+      sameItem: null,
+      correctBin: null,
+      thrownInBin: null,
+    };
     currentScan.demo = false;
-    currentScan.scanToken = result.scanToken || "";
-    currentScan.uncertain = !!result.uncertain;
+    currentScan.uncertain = !!result.uncertain || result.decision === "pending";
+    currentScan.decision =
+      result.decision ||
+      (currentScan.uncertain
+        ? "pending"
+        : items.length > 0
+          ? "approved"
+          : "rejected");
     currentScan.reason = result.reason || result.note || "";
+    currentScan.points = Number(result.pointsEarned ?? result.points ?? 0) || 0;
+    currentScan.calculatedPoints =
+      Number(result.calculatedPoints ?? currentScan.points) || 0;
+    currentScan.totalPoints =
+      Number(
+        result.studentPoints ??
+          result.totalPoints ??
+          (currentUser !== null ? currentUser.points : 0)
+      ) || 0;
+    currentScan.cooldownSeconds = Number(result.cooldownSeconds || 0) || 0;
+    if (currentUser !== null && result.studentPoints !== undefined) {
+      currentUser.points = result.studentPoints;
+    }
+    scanAnalyzeBtn.hidden = true;
+    scanRemoveBtn.hidden = true;
     renderScanResult();
-    playSound("scanComplete");
+    if (currentScan.decision === "approved") {
+      playSound("submissionSuccess");
+      loadStats();
+      loadLeaderboard();
+    } else {
+      playSound("scanComplete");
+    }
   } catch (err) {
-    scanFileMsg.textContent = "สแกนไม่สำเร็จ: " + err.message;
+    scanFileMsg.textContent = "ตรวจคลิปไม่สำเร็จ: " + err.message;
     scanFileMsg.className = "msg error";
   } finally {
     if (wrap) wrap.classList.remove("scanning");
@@ -1396,27 +2149,33 @@ scanAnalyzeBtn.addEventListener("click", async () => {
   }
 });
 
-function readCounts(inputs) {
-  return inputs.map(({ input, type, confidence }) => ({
-    type,
-    count: Math.max(0, parseInt(input.value, 10) || 0),
-    confidence,
-  }));
-}
-
 function renderScanResult() {
   const box = document.getElementById("scanResult");
   box.innerHTML = "";
   box.hidden = false;
 
-  if (currentScan.uncertain) {
+  const approved =
+    currentScan.decision === "approved" && currentScan.items.length > 0;
+  const uncertain =
+    currentScan.uncertain || currentScan.decision === "pending";
+  const rejected = !approved && !uncertain;
+
+  if (uncertain) {
     box.appendChild(
       el(
         "p",
         "demo-banner",
         "AI ไม่แน่ใจหรือไม่พร้อม: " +
-          (currentScan.reason || "กรุณาถ่ายรูปใหม่") +
-          " — ระบบจะไม่ให้คะแนน กรุณาถ่ายรูปใหม่"
+          (currentScan.reason || "กรุณาอัดคลิปใหม่") +
+          " — ไม่ให้คะแนน กรุณาอัดคลิปใหม่"
+      )
+    );
+  } else if (rejected) {
+    box.appendChild(
+      el(
+        "p",
+        "reject-banner",
+        "ไม่ผ่านเงื่อนไข — ไม่ให้คะแนน กรุณาอัดคลิปใหม่"
       )
     );
   }
@@ -1424,25 +2183,54 @@ function renderScanResult() {
     el(
       "h2",
       "",
-      currentScan.items.length > 0
-        ? "ผลที่ AI ตรวจพบ"
-        : currentScan.uncertain
-          ? "AI ยังระบุประเภทขยะไม่ได้"
-          : "AI ไม่พบขยะรีไซเคิลในภาพ"
+      approved
+        ? "AI ตรวจผ่าน: ขยะชิ้นเดียวกันและทิ้งถูกถัง"
+        : uncertain
+          ? "AI ยังตรวจไม่แน่ชัด"
+          : "ไม่ผ่านการตรวจ — ไม่ให้คะแนน"
     )
   );
 
+  const checks = currentScan.checks || {};
+  const checkItems = [
+    ["sameItem", "ขยะชิ้นเดียวกัน"],
+    ["correctBin", "ถังถูกประเภท"],
+    ["thrownInBin", "ทิ้งลงถังจริง"],
+  ];
+  if (checkItems.some(([key]) => checks[key] !== null && checks[key] !== undefined)) {
+    const checkRow = el("div", "check-row");
+    checkItems.forEach(([key, label]) => {
+      const value = checks[key];
+      const text =
+        value === true ? "✓ " + label : value === false ? "✗ " + label : "? " + label;
+      const chip = el(
+        "span",
+        "check-chip " + (value === true ? "ok" : value === false ? "fail" : "unknown"),
+        text
+      );
+      checkRow.appendChild(chip);
+    });
+    box.appendChild(checkRow);
+  }
+
   currentScan.items.forEach((item) => {
-    const info = wastePoints[item.type] || { label: item.type, points: 0 };
+    const category = itemCategory(item);
+    const info = categoryInfo(category);
     const row = el("div", "scan-item");
-    const iconSpan = iconEl(wasteIcons[item.type]);
+    const iconSpan = iconEl(categoryIcons[category] || "box");
     iconSpan.classList.add("scan-type-icon");
 
     const left = el("div", "scan-item-info");
     left.append(
-      el("span", "scan-item-name", info.label),
-      el("span", "scan-item-meta", info.points + " คะแนน/ชิ้น")
+      el("span", "scan-item-name", itemLabel(item)),
+      el("span", "scan-item-meta", info.label + " • " + info.points + " คะแนน/ชิ้น")
     );
+    const binChip = el("span", "bin-chip");
+    const binDot = el("span", "bin-dot");
+    binDot.style.background = info.color;
+    binChip.append(binDot, el("span", "", "ทิ้งใน" + info.bin));
+    left.appendChild(binChip);
+
     const confRow = el("div", "conf-row");
     const track = el("div", "conf-track");
     const bar = el("div", "conf-bar");
@@ -1461,84 +2249,54 @@ function renderScanResult() {
     input.disabled = true;
     countBox.append(el("span", "scan-count-label", "จำนวน (ชิ้น)"), input);
 
-    const subtotal = el("span", "item-points", item.count * info.points + " คะแนน");
+    const itemPoints = Number.isFinite(item.points)
+      ? item.points
+      : item.count * info.points;
+    const subtotal = el("span", "item-points", itemPoints + " คะแนน");
     row.append(iconSpan, left, countBox, subtotal);
     box.appendChild(row);
   });
 
-  box.appendChild(
-    el(
-      "p",
-      "total-line",
-      "รวมประมาณ " +
-        itemsPoints(currentScan.items) +
-        " คะแนน EcoPoints (ระบบคำนวณจากตารางคะแนน)"
-    )
-  );
+  if (approved) {
+    box.appendChild(
+      el(
+        "p",
+        "total-line",
+        "คะแนนที่ได้ครั้งนี้ +" + currentScan.points + " คะแนน"
+      )
+    );
+    box.appendChild(
+      el(
+        "p",
+        "chart-note",
+        "คะแนนรวมของคุณ: " + currentScan.totalPoints + " คะแนน"
+      )
+    );
+    if (currentScan.cooldownSeconds > 0) {
+      box.appendChild(
+        el(
+          "p",
+          "chart-note",
+          "ต้องรอ 5 นาทีก่อนอัดคลิปครั้งถัดไป"
+        )
+      );
+    }
+  }
   if (currentScan.reason) {
     box.appendChild(
       el(
         "p",
         "chart-note",
-        (currentScan.uncertain ? "หมายเหตุ: " : "ผลจาก AI: ") + currentScan.reason
+        (approved ? "ผลจาก AI: " : "หมายเหตุ: ") + currentScan.reason
       )
     );
   }
 
-  if (currentScan.uncertain) {
-    const retakeBtn = el("button", "btn-primary");
-    retakeBtn.append(iconEl("camera"), el("span", "", "ถ่ายรูปใหม่"));
-    retakeBtn.appendChild(el("span", "btn-en", "Retake Photo"));
-    retakeBtn.addEventListener("click", removeScanImage);
-    box.appendChild(retakeBtn);
-    return;
-  }
-  const sendBtn = el("button", "btn-primary");
-  sendBtn.append(iconEl("send"), el("span", "", "ยืนยันผลสแกน"));
-  sendBtn.appendChild(el("span", "btn-en", "Confirm Scan"));
-  sendBtn.addEventListener("click", sendToTeacher);
-  box.appendChild(sendBtn);
-}
-
-async function sendToTeacher() {
-  if (currentScan.image === "" || currentScan.scanToken === "") return;
-  scanFileMsg.textContent = "กำลังส่งผลสแกน...";
-  scanFileMsg.className = "msg";
-  try {
-    const data = await api("/api/submissions", {
-      method: "POST",
-      body: { image: currentScan.image, scanToken: currentScan.scanToken },
-    });
-    if (currentUser !== null && data.studentPoints !== undefined) {
-      currentUser.points = data.studentPoints;
-    }
-    const decision = data.decision || { status: "pending", points: 0, reason: "" };
-    removeScanImage();
-    if (decision.status === "approved") {
-      scanFileMsg.textContent =
-        "AI อนุมัติแล้ว ได้ +" +
-        decision.points +
-        " คะแนน" +
-        (decision.reason ? " — " + decision.reason : "");
-      scanFileMsg.className = "msg ok";
-    } else if (decision.status === "rejected") {
-      scanFileMsg.textContent =
-        "ไม่ผ่าน: " + (decision.reason || "ไม่พบขยะรีไซเคิล");
-      scanFileMsg.className = "msg error";
-    } else {
-      scanFileMsg.textContent =
-        "ไม่ผ่าน: " + (decision.reason || "AI ไม่แน่ใจ กรุณาถ่ายรูปใหม่");
-      scanFileMsg.className = "msg error";
-    }
-    if (decision.status === "approved" || decision.status === "pending") {
-      playSound("submissionSuccess");
-    }
-    await Promise.all([loadMySubmissions(), loadStats(), loadLeaderboard()]);
-    renderProfile();
-  } catch (err) {
-    scanFileMsg.textContent = err.message;
-    scanFileMsg.className = "msg error";
-  }
+  const retakeBtn = el("button", "btn-primary");
+  retakeBtn.append(iconEl("camera"), el("span", "", "อัดคลิปใหม่"));
+  retakeBtn.appendChild(el("span", "btn-en", "Record Again"));
+  retakeBtn.addEventListener("click", removeScanImage);
+  box.appendChild(retakeBtn);
 }
 
 let teacherData = null;
@@ -1594,82 +2352,94 @@ function renderTeacherView(area) {
     return;
   }
 
-  const { stats, students } = teacherData;
-  const statGrid = el("div", "grid admin-stats");
-  [
-    ["นักเรียนทั้งหมด", stats.totalStudents + " คน"],
-    ["งานที่ผ่านแล้ว", stats.approved + " รายการ"],
-    ["คะแนนที่มอบแล้ว", stats.totalPoints + " คะแนน"],
-  ].forEach(([label, value]) => {
-    const card = el("div", "card stat-card");
-    card.append(el("p", "stat-big", value), el("p", "stat-label", label));
-    statGrid.appendChild(card);
-  });
-  area.appendChild(statGrid);
-
-  const card = el("div", "card");
+  const { students } = teacherData;
+  const card = el("div", "card student-table-card");
   card.appendChild(el("h2", "", "นักเรียนทั้งหมด (" + students.length + ")"));
-  card.appendChild(el("p", "chart-note", "เรียงตามคะแนนจากมากไปน้อย"));
+  card.appendChild(
+    el("p", "chart-note", "เรียงตามคะแนนจากมากไปน้อย • ดูได้อย่างเดียว")
+  );
 
   const search = document.createElement("input");
   search.type = "search";
   search.className = "student-search";
   search.placeholder = "ค้นหาชื่อหรือรหัสนักเรียน";
-  search.setAttribute("aria-label", "ค้นหานักเรียน");
+  search.setAttribute("aria-label", "ค้นหาชื่อหรือรหัสนักเรียน");
   search.value = studentSearch;
   card.appendChild(search);
 
-  const listBox = el("div", "student-list");
-  card.appendChild(listBox);
-
-  const sorted = [...students].sort(
-    (a, b) =>
-      (b.points || 0) - (a.points || 0) ||
-      String(a.name).localeCompare(String(b.name), "th")
+  const wrap = el("div", "student-table-wrap");
+  const table = el("table", "student-table");
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  ["ลำดับ", "ชื่อ-นามสกุล", "รหัสนักเรียน", "คะแนน", "จำนวนภารกิจที่สำเร็จ"].forEach(
+    (label) => headRow.appendChild(el("th", "", label))
   );
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  card.appendChild(wrap);
 
-  const drawList = () => {
-    listBox.innerHTML = "";
+  const sorted = [...students]
+    .sort(
+      (a, b) =>
+        (b.points || 0) - (a.points || 0) ||
+        String(a.name).localeCompare(String(b.name), "th")
+    )
+    .map((student, index) => ({ ...student, rank: index + 1 }));
+
+  const emptyRow = (message) => {
+    const row = document.createElement("tr");
+    const td = el("td", "empty", message);
+    td.colSpan = 5;
+    row.appendChild(td);
+    return row;
+  };
+
+  const drawTable = () => {
+    tbody.innerHTML = "";
+    if (sorted.length === 0) {
+      tbody.appendChild(emptyRow("ยังไม่มีนักเรียนในระบบ"));
+      return;
+    }
     const keyword = studentSearch.trim().toLowerCase();
     const filtered = sorted.filter(
       (student) =>
         keyword === "" ||
-        String(student.name).toLowerCase().includes(keyword) ||
+        String(student.name || "").toLowerCase().includes(keyword) ||
         String(student.studentId || "").toLowerCase().includes(keyword)
     );
     if (filtered.length === 0) {
-      listBox.appendChild(el("p", "empty", "ไม่พบนักเรียนที่ค้นหา"));
+      tbody.appendChild(emptyRow("ไม่พบนักเรียนที่ค้นหา"));
       return;
     }
     filtered.forEach((student) => {
-      const row = el("div", "student-row");
-      const info = el("div", "student-info");
-      info.append(
-        el("span", "student-name", student.name),
-        el(
-          "span",
-          "student-meta",
-          "รหัสนักเรียน " + (student.studentId || "-")
-        ),
-        el(
-          "span",
-          "student-points",
-          (student.points || 0) +
-            " EcoPoints • ทำภารกิจสำเร็จ " +
-            (student.completedMissions || 0) +
-            " ภารกิจ"
-        )
-      );
-      row.appendChild(info);
-      listBox.appendChild(row);
+      const row = document.createElement("tr");
+      [
+        ["ลำดับ", String(student.rank), "student-cell-rank"],
+        ["ชื่อ-นามสกุล", student.name || "-", "student-cell-name"],
+        ["รหัสนักเรียน", student.studentId || "-", "student-cell-id"],
+        ["คะแนน", String(student.points || 0), "student-cell-points"],
+        [
+          "จำนวนภารกิจที่สำเร็จ",
+          String(student.completedMissions || 0),
+          "student-cell-missions",
+        ],
+      ].forEach(([label, value, className]) => {
+        const td = el("td", className, value);
+        td.dataset.label = label;
+        row.appendChild(td);
+      });
+      tbody.appendChild(row);
     });
   };
 
   search.addEventListener("input", () => {
     studentSearch = search.value;
-    drawList();
+    drawTable();
   });
-  drawList();
+  drawTable();
   area.appendChild(card);
 }
 

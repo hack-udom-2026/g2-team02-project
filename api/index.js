@@ -16,14 +16,27 @@ const TEACHER_ID_MAX_ATTEMPTS = Number(env.TEACHER_ID_MAX_ATTEMPTS) || 5;
 const TEACHER_ID_LOCK_MS = (Number(env.TEACHER_ID_LOCK_MINUTES) || 15) * 60 * 1000;
 const TEACHER_ID_WINDOW_MS = 15 * 60 * 1000;
 
-const WASTE_POINTS = {
-  "plastic-bottle": { label: "ขวดพลาสติก", points: 3 },
-  "plastic-bag": { label: "ถุงพลาสติก", points: 2 },
-  "aluminum-can": { label: "กระป๋องอะลูมิเนียม", points: 4 },
-  "paper": { label: "กระดาษ", points: 1 },
-  "cardboard": { label: "กล่องกระดาษ", points: 2 },
-  "glass-bottle": { label: "ขวดแก้ว", points: 3 },
-  "metal-container": { label: "ภาชนะโลหะ", points: 3 },
+const MAX_SCAN_ITEMS = 10;
+const DAILY_POINTS_LIMIT = 100;
+const SCAN_COOLDOWN_MS = 5 * 60 * 1000;
+const MAX_VIDEO_DURATION_MS = 10000;
+const MAX_FRAME_BYTES = 350 * 1024;
+const SCAN_FRAME_COUNT = 3;
+const WASTE_CATEGORIES = {
+  recycle: { label: "รีไซเคิล", bin: "ถังสีเหลือง", color: "#eab308", points: 5 },
+  hazardous: { label: "อันตราย", bin: "ถังสีแดง", color: "#dc2626", points: 8 },
+  organic: { label: "อินทรีย์", bin: "ถังสีเขียว", color: "#16a34a", points: 3 },
+  general: { label: "ทั่วไป", bin: "ถังสีน้ำเงิน", color: "#2563eb", points: 2 },
+};
+
+const LEGACY_WASTE_LABELS = {
+  "plastic-bottle": "ขวดพลาสติก",
+  "plastic-bag": "ถุงพลาสติก",
+  "aluminum-can": "กระป๋องอะลูมิเนียม",
+  "paper": "กระดาษ",
+  "cardboard": "กล่องกระดาษ",
+  "glass-bottle": "ขวดแก้ว",
+  "metal-container": "ภาชนะโลหะ",
 };
 
 const MISSIONS = [
@@ -107,6 +120,7 @@ function initDatabase() {
         )`
       ).run();
       await ensureColumn("submissions", "review_source", "TEXT NOT NULL DEFAULT ''");
+      await ensureColumn("submissions", "frames", "TEXT NOT NULL DEFAULT '[]'");
 
       await env.DB.prepare(
         `CREATE TABLE IF NOT EXISTS challenge_completions (
@@ -136,6 +150,7 @@ function initDatabase() {
       ).run();
       await ensureColumn("challenge_submissions", "slot_index", "INTEGER");
       await ensureColumn("challenge_submissions", "review_source", "TEXT NOT NULL DEFAULT ''");
+      await ensureColumn("challenge_submissions", "frames", "TEXT NOT NULL DEFAULT '[]'");
 
       await env.DB.prepare(
         `CREATE TABLE IF NOT EXISTS mission_completions (
@@ -400,6 +415,18 @@ function publicUser(user) {
   };
 }
 
+async function createUserSession(req, res, userId) {
+  const token = makeToken();
+  const now = new Date();
+  const expires = new Date(now.getTime() + SESSION_MAX_AGE * 1000);
+  await env.DB.prepare(
+    "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"
+  )
+    .bind(token, userId, now.toISOString(), expires.toISOString())
+    .run();
+  res.setHeader("Set-Cookie", sessionCookie(req, token, SESSION_MAX_AGE));
+}
+
 function requireAuth(req, res, next) {
   if (!req.user) {
     return res.status(401).json({ error: "กรุณาเข้าสู่ระบบก่อน" });
@@ -436,33 +463,105 @@ function parseItems(text) {
   }
 }
 
+function normalizeCategory(value) {
+  const key = String(value || "").trim().toLowerCase();
+  const aliases = {
+    recyclable: "recycle",
+    recycling: "recycle",
+    "general-waste": "general",
+    general_waste: "general",
+    hazard: "hazardous",
+    "organic-waste": "organic",
+    "ขยะรีไซเคิล": "recycle",
+    "รีไซเคิล": "recycle",
+    "อินทรีย์": "organic",
+    "ขยะอินทรีย์": "organic",
+    "ทั่วไป": "general",
+    "ขยะทั่วไป": "general",
+    "อันตราย": "hazardous",
+    "ขยะอันตราย": "hazardous",
+  };
+  const normalized = aliases[key] || key;
+  if (Object.prototype.hasOwnProperty.call(WASTE_CATEGORIES, normalized)) {
+    return normalized;
+  }
+  for (const [id, info] of Object.entries(WASTE_CATEGORIES)) {
+    if (value === info.label || value === info.bin) return id;
+  }
+  return null;
+}
+
+function normalizeConfidence(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return null;
+  if (number > 1 && number <= 100) return number / 100;
+  if (number < 0 || number > 1) return null;
+  return number;
+}
+
+function capScanItems(items) {
+  const capped = [];
+  let remaining = MAX_SCAN_ITEMS;
+  for (const item of items) {
+    if (remaining <= 0) break;
+    const count = Math.min(item.count, remaining);
+    if (count > 0) {
+      capped.push({ ...item, count });
+      remaining -= count;
+    }
+  }
+  return capped;
+}
+
 function sanitizeItems(raw) {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > 20) return null;
   const items = [];
   let total = 0;
   for (const item of raw) {
     if (!item || typeof item !== "object") return null;
-    const type = String(item.type || "");
-    if (!Object.prototype.hasOwnProperty.call(WASTE_POINTS, type)) return null;
+    let category = normalizeCategory(item.category);
+    let name = String(item.name || "").trim().slice(0, 80);
+    let confidence = normalizeConfidence(item.confidence);
+    if (!category && item.type && LEGACY_WASTE_LABELS[item.type]) {
+      category = "recycle";
+      name = LEGACY_WASTE_LABELS[item.type];
+      confidence = confidence === null ? 1 : confidence;
+    }
+    if (!category || name === "" || confidence === null) return null;
     const count = Math.floor(Number(item.count));
     if (!Number.isFinite(count) || count < 0 || count > 1000) return null;
     if (count > 0) {
       total += count;
-      items.push({ type, count });
+      items.push({ name, category, count, confidence });
     }
   }
-  return total > 0 ? items : null;
+  return total > 0 ? capScanItems(items) : null;
 }
 
 function itemsPoints(items) {
   return items.reduce((sum, item) => {
-    const info = WASTE_POINTS[item.type];
+    const info = WASTE_CATEGORIES[item.category];
     return sum + (info ? item.count * info.points : 0);
   }, 0);
 }
 
+function parseFrames(text) {
+  try {
+    const value = JSON.parse(text);
+    return Array.isArray(value)
+      ? value.filter((item) => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 function shapeSubmission(row) {
-  return { ...row, items: parseItems(row.items) };
+  return {
+    ...row,
+    items: parseItems(row.items),
+    frames: row.frames ? parseFrames(row.frames) : [],
+  };
 }
 
 function imageBytes(dataUrl) {
@@ -480,6 +579,17 @@ function validChallengeImage(image) {
   }
   const bytes = imageBytes(image);
   return bytes > 0 && bytes <= 500 * 1024;
+}
+
+function validScanFrame(frame) {
+  if (
+    typeof frame !== "string" ||
+    !/^data:image\/(jpeg|png|webp);base64,/.test(frame)
+  ) {
+    return false;
+  }
+  const bytes = imageBytes(frame);
+  return bytes > 0 && bytes <= MAX_FRAME_BYTES;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -703,10 +813,13 @@ function extractJsonObject(text) {
   }
 }
 
-async function runVisionPrompt(prompt, imageDataUrl) {
+async function runVisionPrompt(prompt, imageDataUrls) {
   if (!env.AI || typeof env.AI.run !== "function") {
     throw new Error("AI binding is not available");
   }
+  const images = Array.isArray(imageDataUrls)
+    ? imageDataUrls
+    : [imageDataUrls];
   const call = env.AI.run(VISION_MODEL, {
     messages: [
       {
@@ -719,143 +832,237 @@ async function runVisionPrompt(prompt, imageDataUrl) {
         role: "user",
         content: [
           { type: "text", text: prompt },
-          { type: "image_url", image_url: { url: imageDataUrl, detail: "auto" } },
+          ...images.map((url) => ({
+            type: "image_url",
+            image_url: { url, detail: "auto" },
+          })),
         ],
       },
     ],
     temperature: 0.1,
-    max_completion_tokens: 350,
+    max_completion_tokens: 500,
     reasoning_effort: "low",
   });
   const result = await Promise.race([
     call,
     new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("AI request timed out")), 25000)
+      setTimeout(() => reject(new Error("AI request timed out")), 35000)
     ),
   ]);
   return getAiText(result);
 }
 
-async function evaluateChallengeImage(mission, imageDataUrl) {
+async function evaluateChallengeFrames(mission, frames) {
   const prompt =
-    "ตรวจรูปนี้ว่าเป็นหลักฐานการทำภารกิจของนักเรียนถูกต้องหรือไม่\n" +
+    "ภาพ 3 ภาพนี้เป็น 3 เฟรมจากคลิปวิดีโอหลักฐานการทำภารกิจของนักเรียน เรียงตามลำดับ\n" +
     "ชื่อภารกิจ: " + mission.title + "\n" +
     "รายละเอียด: " + mission.description + "\n" +
-    "เกณฑ์: ผ่านเฉพาะเมื่อภาพแสดงให้เห็นกิจกรรมนี้ชัดเจนพอสมควร " +
-    "ถ้าภาพไม่เกี่ยวข้อง เบลอมาก หรือไม่แน่ใจให้ตอบ fail หรือ unsure ตามจริง\n" +
+    "ตรวจว่าทั้ง 3 เฟรมแสดงกิจกรรมหรือหลักฐานที่ตรงกับภารกิจนี้จริงหรือไม่ " +
+    "ต้องเห็นความต่อเนื่องของกิจกรรมเดียวกัน และเห็นสิ่งที่เกี่ยวข้องกับภารกิจชัดเจนพอสมควร\n" +
+    "ถ้าไม่เกี่ยวข้อง เบลอมาก หรือไม่แน่ใจ ให้ตอบ unsure ตามจริง\n" +
     "ตอบเป็น JSON เท่านั้น รูปแบบ: " +
     '{"verdict":"pass"|"fail"|"unsure","confidence":0.0-1.0,"reason":"เหตุผลสั้น ๆ เป็นภาษาไทย"}';
   try {
-    const text = await runVisionPrompt(prompt, imageDataUrl);
+    const text = await runVisionPrompt(prompt, frames);
     const data = extractJsonObject(text);
     if (!data) {
       return {
         decision: "pending",
         confidence: 0,
-        reason: "AI อ่านผลไม่ได้ กรุณาถ่ายรูปใหม่",
+        reason: "AI อ่านผลไม่ได้ กรุณาอัดคลิปใหม่",
       };
     }
     const verdict = String(data.verdict || "").trim().toLowerCase();
-    const confidence = Number(data.confidence);
+    const confidence = normalizeConfidence(data.confidence);
     const reason = String(data.reason || "").trim().slice(0, 240);
     if (
-      !Number.isFinite(confidence) ||
+      confidence === null ||
       confidence < AI_CONFIDENCE_THRESHOLD ||
       (verdict !== "pass" && verdict !== "fail")
     ) {
       return {
         decision: "pending",
-        confidence: Number.isFinite(confidence) ? confidence : 0,
-        reason: reason || "AI ไม่แน่ใจ กรุณาถ่ายรูปใหม่",
+        confidence: confidence === null ? 0 : confidence,
+        reason: reason || "AI ไม่แน่ใจ กรุณาอัดคลิปใหม่",
       };
     }
     if (verdict === "pass") {
       return {
         decision: "approved",
         confidence,
-        reason: reason || "ภาพตรงกับภารกิจ",
+        reason: reason || "คลิปตรงกับภารกิจ",
       };
     }
     return {
       decision: "rejected",
       confidence,
-      reason: reason || "ภาพไม่ตรงกับภารกิจ",
+      reason: reason || "คลิปไม่ตรงกับภารกิจ",
     };
   } catch (err) {
     console.error("AI challenge check failed", err);
     return {
       decision: "pending",
       confidence: 0,
-      reason: "AI ไม่พร้อม กรุณาถ่ายรูปใหม่",
+      reason: "AI ไม่พร้อม กรุณาอัดคลิปใหม่",
     };
   }
 }
 
 function sanitizeAiScanItems(raw) {
-  if (!Array.isArray(raw)) return [];
-  const counts = new Map();
+  if (!Array.isArray(raw) || raw.length > 20) return [];
+  const items = [];
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
-    const type = String(item.type || "");
-    if (!Object.prototype.hasOwnProperty.call(WASTE_POINTS, type)) continue;
+    const category = normalizeCategory(item.category || item.type);
+    if (!category) continue;
     const count = Math.floor(Number(item.count));
     if (!Number.isFinite(count) || count <= 0 || count > 100) continue;
-    counts.set(type, Math.min(100, (counts.get(type) || 0) + count));
+    const confidence = normalizeConfidence(item.confidence);
+    if (confidence === null) continue;
+    const name = String(item.name || item.item || item.label || "")
+      .trim()
+      .slice(0, 80);
+    if (name === "") continue;
+    items.push({ name, category, count, confidence });
+    if (items.length >= 20) break;
   }
-  return [...counts.entries()].map(([type, count]) => ({ type, count }));
+  return items;
 }
 
-async function evaluateScanImage(imageDataUrl) {
-  const allowed = Object.entries(WASTE_POINTS)
-    .map(([type, info]) => type + " (" + info.label + ")")
-    .join(", ");
+async function evaluateScanFrames(frames) {
   const prompt =
-    "ตรวจภาพนี้เพื่อหาขยะรีไซเคิลที่มองเห็นได้ในโรงเรียน\n" +
-    "ประเภทที่อนุญาต: " + allowed + "\n" +
-    "นับจำนวนชิ้นของแต่ละประเภทที่มีให้เห็นชัดเจน เฉพาะประเภทที่มีจำนวนอย่างน้อย 1\n" +
-    "ถ้าภาพไม่ชัด ไม่ใช่ขยะรีไซเคิล หรือไม่แน่ใจ ให้ confident=false\n" +
+    "ภาพ 3 ภาพนี้เป็น 3 เฟรมจากคลิปวิดีโอการทิ้งขยะ เรียงตามลำดับ: " +
+    "เฟรม 1 ถือขยะ, เฟรม 2 กำลังทิ้ง, เฟรม 3 ขยะอยู่ในถัง\n" +
+    "ตรวจทีละเงื่อนไขอย่างเข้มงวด:\n" +
+    "1) ต้องเป็นขยะ (ไม่ใช่คน สัตว์ วิว) และเป็นขยะชิ้นเดียวกันในทั้ง 3 เฟรม (ชื่อ รูปร่าง สี ฉลากตรงกัน)\n" +
+    "2) ถังขยะต้องถูกประเภทกับขยะ\n" +
+    "3) ต้องเห็นการทิ้งลงถังจริง ไม่ใช่แค่ถือหรือวางข้างถัง\n" +
+    "อนุญาตให้เห็นมือที่ถือขยะ แต่ถ้าเห็นใบหน้าคนหรือคนเป็นจุดหลัก ให้ confident=false\n" +
+    "ประเภทที่อนุญาต (category), สีถัง และตัวอย่าง:\n" +
+    "- recycle (รีไซเคิล, ถังสีเหลือง) เช่น ขวดน้ำพลาสติก กระป๋องอะลูมิเนียม กล่องกระดาษ กระดาษ ขวดแก้ว ฝาขวด\n" +
+    "- organic (อินทรีย์, ถังสีเขียว) เช่น เศษผักผลไม้ เปลือกกล้วย เศษอาหาร ใบไม้ กากกาแฟ เปลือกไข่\n" +
+    "- general (ทั่วไป, ถังสีน้ำเงิน) เช่น ซองขนม ถุงพลาสติกเปื้อนอาหาร กระดาษชำระใช้แล้ว หน้ากากอนามัย หลอดดูด\n" +
+    "- hazardous (อันตราย, ถังสีแดง) เช่น ถ่านไฟฉาย หลอดไฟ ขวดสเปรย์ น้ำยาทำความสะอาด แบตเตอรี่ กระป๋องสี ยาหมดอายุ\n" +
+    "ถ้าไม่ใช่ขยะ ให้ is_waste=false และ items=[]\n" +
+    "ถ้าไม่แน่ใจข้อใด ให้ confident=false และ confidence ต่ำกว่า 0.75\n" +
+    "คลิปนี้ต้องมีขยะ 1 ชิ้น ให้ items มี 1 รายการ และ count=1\n" +
     "ตอบเป็น JSON เท่านั้น รูปแบบ: " +
-    '{"confident":true|false,"confidence":0.0-1.0,"items":[{"type":"plastic-bottle","count":2}],"reason":"เหตุผลสั้น ๆ เป็นภาษาไทย"}';
+    '{"confident":true|false,"confidence":0.0-1.0,"is_waste":true|false,' +
+    '"same_item":true|false,"correct_bin":true|false,"thrown_in_bin":true|false,' +
+    '"items":[{"name":"ชื่อสิ่งของภาษาไทย","category":"recycle"|"organic"|"general"|"hazardous",' +
+    '"count":1,"confidence":0.0-1.0}],"reason":"เหตุผลสั้น ๆ ภาษาไทย"}';
+  const emptyChecks = { sameItem: null, correctBin: null, thrownInBin: null };
   try {
-    const text = await runVisionPrompt(prompt, imageDataUrl);
+    const text = await runVisionPrompt(prompt, frames);
     const data = extractJsonObject(text);
     if (!data) {
       return {
         decision: "pending",
         items: [],
         confidence: 0,
-        reason: "AI อ่านผลไม่ได้ กรุณาถ่ายรูปใหม่",
+        checks: emptyChecks,
+        reason: "AI อ่านผลไม่ได้ กรุณาอัดคลิปใหม่",
       };
     }
-    const confidence = Number(data.confidence);
-    const items = sanitizeAiScanItems(data.items);
+    const confidence = normalizeConfidence(data.confidence) ?? 0;
     const reason = String(data.reason || "").trim().slice(0, 240);
+    const items = sanitizeAiScanItems(data.items);
+    const flag = (value) =>
+      value === true ? true : value === false ? false : null;
+    const checks = {
+      sameItem: flag(data.same_item),
+      correctBin: flag(data.correct_bin),
+      thrownInBin: flag(data.thrown_in_bin),
+    };
     const confident =
-      data.confident === true &&
-      Number.isFinite(confidence) &&
-      confidence >= AI_CONFIDENCE_THRESHOLD;
+      data.confident === true && confidence >= AI_CONFIDENCE_THRESHOLD;
     if (!confident) {
       return {
         decision: "pending",
-        items,
-        confidence: Number.isFinite(confidence) ? confidence : 0,
-        reason: reason || "AI ไม่แน่ใจ กรุณาถ่ายรูปใหม่",
+        items: [],
+        confidence,
+        checks,
+        reason: reason || "AI ไม่แน่ใจ กรุณาอัดคลิปใหม่",
       };
     }
-    if (items.length === 0) {
+    const notWaste =
+      data.is_waste === false || String(data.is_waste).toLowerCase() === "false";
+    if (notWaste) {
       return {
         decision: "rejected",
         items: [],
         confidence,
-        reason: reason || "ไม่พบขยะรีไซเคิลในภาพ",
+        checks,
+        reason: reason || "ไม่ใช่ขยะ จึงไม่ให้คะแนน",
       };
     }
+    if (
+      data.is_waste !== true ||
+      checks.sameItem === null ||
+      checks.correctBin === null ||
+      checks.thrownInBin === null
+    ) {
+      return {
+        decision: "pending",
+        items: [],
+        confidence,
+        checks,
+        reason: reason || "AI ตรวจได้ไม่ครบ กรุณาอัดคลิปใหม่",
+      };
+    }
+    if (!checks.sameItem) {
+      return {
+        decision: "rejected",
+        items: [],
+        confidence,
+        checks,
+        reason: "ขยะใน 3 เฟรมไม่ใช่ชิ้นเดียวกัน กรุณาอัดคลิปใหม่",
+      };
+    }
+    if (!checks.correctBin) {
+      return {
+        decision: "rejected",
+        items: [],
+        confidence,
+        checks,
+        reason: "ถังขยะไม่ถูกประเภทกับขยะ กรุณาอัดคลิปใหม่",
+      };
+    }
+    if (!checks.thrownInBin) {
+      return {
+        decision: "rejected",
+        items: [],
+        confidence,
+        checks,
+        reason: "ไม่เห็นการทิ้งขยะลงถังจริง กรุณาอัดคลิปใหม่",
+      };
+    }
+    if (items.length !== 1) {
+      return {
+        decision: "pending",
+        items: [],
+        confidence,
+        checks,
+        reason: "AI มองไม่เห็นขยะชัดเจนหรือเห็นหลายชิ้น กรุณาอัดคลิปใหม่",
+      };
+    }
+    if (items[0].confidence < AI_CONFIDENCE_THRESHOLD) {
+      return {
+        decision: "pending",
+        items: [],
+        confidence,
+        checks,
+        reason: "AI ไม่แน่ใจประเภทขยะ กรุณาอัดคลิปใหม่",
+      };
+    }
+    const cappedItems = capScanItems(items);
     return {
       decision: "approved",
-      items,
+      items: cappedItems,
       confidence,
-      points: itemsPoints(items),
-      reason: reason || "AI ตรวจพบขยะรีไซเคิล",
+      checks,
+      points: itemsPoints(cappedItems),
+      reason: reason || "AI ตรวจผ่านครบ: ขยะชิ้นเดียวกัน ถังถูกประเภท และทิ้งลงถังจริง",
     };
   } catch (err) {
     console.error("AI scan check failed", err);
@@ -863,7 +1070,8 @@ async function evaluateScanImage(imageDataUrl) {
       decision: "pending",
       items: [],
       confidence: 0,
-      reason: "AI ไม่พร้อม กรุณาถ่ายรูปใหม่",
+      checks: emptyChecks,
+      reason: "AI ไม่พร้อม กรุณาอัดคลิปใหม่",
     };
   }
 }
@@ -897,6 +1105,92 @@ async function countTodaySubmissions(userId) {
     .bind(userId, dayStart)
     .first();
   return scanner.n + challenges.n;
+}
+
+async function countTodayPoints(userId) {
+  const row = await env.DB.prepare(
+    `SELECT COALESCE(SUM(points), 0) AS total FROM submissions
+     WHERE user_id = ? AND status = 'approved' AND created_at >= ?`
+  )
+    .bind(userId, startOfUtcDayIso())
+    .first();
+  return row ? row.total || 0 : 0;
+}
+
+async function scanCooldownSeconds(userId) {
+  const row = await env.DB.prepare(
+    "SELECT created_at FROM submissions WHERE user_id = ? ORDER BY id DESC LIMIT 1"
+  )
+    .bind(userId)
+    .first();
+  if (!row) return 0;
+  const elapsed = Date.now() - new Date(row.created_at).getTime();
+  const remaining = SCAN_COOLDOWN_MS - elapsed;
+  return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
+}
+
+function scanResponseItems(items) {
+  return items.map((item) => {
+    const info = WASTE_CATEGORIES[item.category];
+    return {
+      name: item.name,
+      category: item.category,
+      count: item.count,
+      confidence: item.confidence,
+      points: info ? item.count * info.points : 0,
+    };
+  });
+}
+
+async function saveApprovedScan(userId, image, frames, items, rawReason) {
+  const calculatedPoints = itemsPoints(items);
+  const todayPoints = await countTodayPoints(userId);
+  const remainingToday = Math.max(0, DAILY_POINTS_LIMIT - todayPoints);
+  const awardedPoints = Math.min(calculatedPoints, remainingToday);
+  let reason = rawReason || "AI ตรวจผ่านและให้คะแนนอัตโนมัติ";
+  if (awardedPoints < calculatedPoints) {
+    reason +=
+      remainingToday === 0
+        ? " (วันนี้ได้รับครบ " + DAILY_POINTS_LIMIT + " คะแนนแล้ว)"
+        : " (จำกัดคะแนนวันละ " + DAILY_POINTS_LIMIT + " คะแนน)";
+  }
+  const now = new Date().toISOString();
+  const created = await env.DB.prepare(
+    `INSERT INTO submissions (user_id, image, frames, items, status, points, created_at)
+     VALUES (?, ?, ?, ?, 'pending', 0, ?)
+     RETURNING id, created_at AS createdAt`
+  )
+    .bind(userId, image, JSON.stringify(frames), JSON.stringify(items), now)
+    .first();
+  const updated = await env.DB.prepare(
+    `UPDATE submissions
+     SET status = 'approved', points = ?, rewarded = 1, reason = ?,
+         review_source = 'ai', reviewed_at = ?
+     WHERE id = ? AND status = 'pending' AND rewarded = 0
+     RETURNING id, status, points, reason, reviewed_at AS reviewedAt`
+  )
+    .bind(awardedPoints, reason, now, created.id)
+    .all();
+  const row = updated.results[0];
+  const student = await env.DB.prepare("SELECT points FROM users WHERE id = ?")
+    .bind(userId)
+    .first();
+  return {
+    submission:
+      row ||
+      {
+        id: created.id,
+        status: "pending",
+        points: 0,
+        reason,
+        reviewedAt: null,
+      },
+    calculatedPoints,
+    awardedPoints,
+    remainingToday: Math.max(0, remainingToday - awardedPoints),
+    studentPoints: student ? student.points : 0,
+    reason,
+  };
 }
 
 async function isImageUsed(userId, imageHashValue) {
@@ -1161,7 +1455,14 @@ app.post("/api/auth/signup/teacher", async (req, res) => {
   await env.DB.prepare("UPDATE teacher_roster SET used_by = ? WHERE id = ?")
     .bind(result.body.user.id, roster.id)
     .run();
-  res.status(201).json(result.body);
+  const createdUser = await env.DB.prepare("SELECT * FROM users WHERE id = ?")
+    .bind(result.body.user.id)
+    .first();
+  await createUserSession(req, res, result.body.user.id);
+  res.status(201).json({
+    message: result.body.message,
+    user: publicUser(createdUser),
+  });
 });
 
 app.post("/api/auth/login", async (req, res) => {
@@ -1184,16 +1485,7 @@ app.post("/api/auth/login", async (req, res) => {
     return res.status(401).json({ error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" });
   }
 
-  const token = makeToken();
-  const now = new Date();
-  const expires = new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  await env.DB.prepare(
-    "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"
-  )
-    .bind(token, user.id, now.toISOString(), expires.toISOString())
-    .run();
-
-  res.setHeader("Set-Cookie", sessionCookie(req, token, SESSION_MAX_AGE));
+  await createUserSession(req, res, user.id);
   res.json({ user: publicUser(user) });
 });
 
@@ -1312,11 +1604,24 @@ app.post("/api/challenges/:id/submit", requireStudent, async (req, res) => {
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return res.status(404).json({ error: "ไม่พบภารกิจนี้" });
   }
-  const image = req.body && req.body.image;
-  if (!validChallengeImage(image)) {
+  const body = req.body || {};
+  const frames = body.frames;
+  const durationMs = Number(body.durationMs);
+  if (
+    !Array.isArray(frames) ||
+    frames.length !== SCAN_FRAME_COUNT ||
+    !frames.every(validScanFrame)
+  ) {
     return res.status(400).json({
-      error: "รูปต้องเป็น JPG, PNG หรือ WEBP และมีขนาดไม่เกิน 500 KB",
+      error: "ต้องส่งภาพ 3 เฟรมจากคลิป (JPG, PNG หรือ WEBP) และแต่ละเฟรมต้องมีขนาดเล็กพอ",
     });
+  }
+  if (
+    !Number.isFinite(durationMs) ||
+    durationMs <= 0 ||
+    durationMs > MAX_VIDEO_DURATION_MS
+  ) {
+    return res.status(400).json({ error: "คลิปต้องมีความยาวไม่เกิน 10 วินาที" });
   }
   const item = await getMissionSlotItem(req.user.id, itemId);
   if (!item) {
@@ -1350,12 +1655,12 @@ app.post("/api/challenges/:id/submit", requireStudent, async (req, res) => {
       error: "ส่งงานได้สูงสุด " + DAILY_SUBMISSION_LIMIT + " ครั้งต่อวัน",
     });
   }
-  const imageHash = await hashImage(image);
-  if (await isImageUsed(req.user.id, imageHash)) {
-    return res.status(409).json({ error: "ไฟล์รูปนี้ถูกส่งไปแล้ว ไม่สามารถส่งซ้ำได้" });
+  const framesHash = await hashImage(frames.join("\n"));
+  if (await isImageUsed(req.user.id, framesHash)) {
+    return res.status(409).json({ error: "คลิปนี้ถูกส่งไปแล้ว ไม่สามารถส่งซ้ำได้" });
   }
-  if (!(await claimImageHash(req.user.id, imageHash))) {
-    return res.status(409).json({ error: "ไฟล์รูปนี้ถูกส่งไปแล้ว ไม่สามารถส่งซ้ำได้" });
+  if (!(await claimImageHash(req.user.id, framesHash))) {
+    return res.status(409).json({ error: "คลิปนี้ถูกส่งไปแล้ว ไม่สามารถส่งซ้ำได้" });
   }
 
   const slotIndex =
@@ -1363,15 +1668,15 @@ app.post("/api/challenges/:id/submit", requireStudent, async (req, res) => {
   const now = new Date().toISOString();
   const created = await env.DB.prepare(
     `INSERT INTO challenge_submissions
-       (user_id, item_id, slot_index, image, status, points, created_at)
-     VALUES (?, ?, ?, ?, 'pending', 0, ?)
+       (user_id, item_id, slot_index, image, frames, status, points, created_at)
+     VALUES (?, ?, ?, ?, ?, 'pending', 0, ?)
      RETURNING id, item_id AS itemId, slot_index AS slotIndex, status, points,
                created_at AS createdAt`
   )
-    .bind(req.user.id, itemId, slotIndex, image, now)
+    .bind(req.user.id, itemId, slotIndex, frames[0], JSON.stringify(frames), now)
     .first();
 
-  const ai = await evaluateChallengeImage(item, image);
+  const ai = await evaluateChallengeFrames(item, frames);
   let decision = { status: "pending", points: 0, reason: ai.reason || "" };
   if (ai.decision === "approved") {
     const updated = await env.DB.prepare(
@@ -1401,14 +1706,9 @@ app.post("/api/challenges/:id/submit", requireStudent, async (req, res) => {
     )
       .bind(ai.reason, new Date().toISOString(), created.id)
       .run();
-    await env.DB.prepare(
-      "DELETE FROM mission_progress WHERE user_id = ? AND item_id = ?"
-    )
-      .bind(req.user.id, itemId)
-      .run();
     decision = { status: "rejected", points: 0, reason: ai.reason };
   } else {
-    const reason = ai.reason || "AI ไม่แน่ใจ กรุณาถ่ายรูปใหม่";
+    const reason = ai.reason || "AI ไม่แน่ใจ กรุณาอัดคลิปใหม่";
     await env.DB.prepare(
       `UPDATE challenge_submissions
        SET status = 'rejected', points = 0, rewarded = 0, reason = ?,
@@ -1417,12 +1717,7 @@ app.post("/api/challenges/:id/submit", requireStudent, async (req, res) => {
     )
       .bind(reason, new Date().toISOString(), created.id)
       .run();
-    await env.DB.prepare(
-      "DELETE FROM mission_progress WHERE user_id = ? AND item_id = ?"
-    )
-      .bind(req.user.id, itemId)
-      .run();
-    decision = { status: "rejected", points: 0, reason };
+    decision = { status: "pending", points: 0, reason };
   }
 
   const state = await missionResponseForUser(req.user.id);
@@ -1444,53 +1739,100 @@ app.post("/api/challenges/:id/submit", requireStudent, async (req, res) => {
 });
 
 app.post("/api/scan", requireStudent, async (req, res) => {
-  const image = req.body && req.body.image;
+  const body = req.body || {};
+  const frames = body.frames;
+  const durationMs = Number(body.durationMs);
   if (
-    typeof image !== "string" ||
-    !/^data:image\/(jpeg|png|webp);base64,/.test(image) ||
-    image.length > 1500000
+    !Array.isArray(frames) ||
+    frames.length !== SCAN_FRAME_COUNT ||
+    !frames.every(validScanFrame)
   ) {
-    return res.status(400).json({ error: "รูปภาพไม่ถูกต้องหรือมีขนาดใหญ่เกินไป" });
+    return res.status(400).json({
+      error: "ต้องส่งภาพ 3 เฟรมจากคลิป (JPG, PNG หรือ WEBP) และแต่ละเฟรมต้องมีขนาดเล็กพอ",
+    });
+  }
+  if (
+    !Number.isFinite(durationMs) ||
+    durationMs <= 0 ||
+    durationMs > MAX_VIDEO_DURATION_MS
+  ) {
+    return res.status(400).json({
+      error: "คลิปต้องมีความยาวไม่เกิน 10 วินาที",
+    });
   }
   if ((await countTodaySubmissions(req.user.id)) >= DAILY_SUBMISSION_LIMIT) {
     return res.status(429).json({
-      error: "ส่งงานได้สูงสุด " + DAILY_SUBMISSION_LIMIT + " ครั้งต่อวัน",
+      error: "สแกนได้สูงสุด " + DAILY_SUBMISSION_LIMIT + " ครั้งต่อวัน",
     });
   }
-  const imageHash = await hashImage(image);
-  if (await isImageUsed(req.user.id, imageHash)) {
-    return res.status(409).json({ error: "ไฟล์รูปนี้ถูกส่งไปแล้ว ไม่สามารถส่งซ้ำได้" });
+  const framesHash = await hashImage(frames.join("\n"));
+  if (await isImageUsed(req.user.id, framesHash)) {
+    return res.status(409).json({
+      error: "คลิปนี้ถูกส่งไปแล้ว ไม่สามารถส่งซ้ำได้",
+    });
   }
-  const ai = await evaluateScanImage(image);
-  const token = makeToken();
-  await env.DB.prepare(
-    `INSERT INTO scan_checks
-       (token, user_id, image_hash, items, confident, reason, created_at, used)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 0)`
-  )
-    .bind(
-      token,
-      req.user.id,
-      imageHash,
-      JSON.stringify(ai.items || []),
-      ai.decision === "pending" ? 0 : 1,
-      ai.reason || "",
-      new Date().toISOString()
-    )
-    .run();
+  const cooldown = await scanCooldownSeconds(req.user.id);
+  if (cooldown > 0) {
+    return res.status(429).json({
+      error:
+        "ต้องรออีก " +
+        cooldown +
+        " วินาทีก่อนอัดคลิปครั้งถัดไป (กฎรอ 5 นาที)",
+      retryAfterSeconds: cooldown,
+    });
+  }
+  const ai = await evaluateScanFrames(frames);
   const confidence = ai.confidence || 0;
-  res.json({
-    scanToken: token,
-    items: (ai.items || []).map((item) => ({
-      type: item.type,
-      count: item.count,
+  const checks = ai.checks || { sameItem: null, correctBin: null, thrownInBin: null };
+  if (ai.decision !== "approved") {
+    return res.json({
+      decision: ai.decision,
+      isWaste: false,
+      items: [],
+      checks,
       confidence,
-    })),
+      confident: ai.decision !== "pending",
+      uncertain: ai.decision === "pending",
+      points: 0,
+      pointsEarned: 0,
+      calculatedPoints: 0,
+      studentPoints: req.user.points || 0,
+      totalPoints: req.user.points || 0,
+      reason: ai.reason || "",
+      note: ai.reason || "",
+      demo: false,
+    });
+  }
+  if (!(await claimImageHash(req.user.id, framesHash))) {
+    return res.status(409).json({
+      error: "คลิปนี้ถูกส่งไปแล้ว ไม่สามารถส่งซ้ำได้",
+    });
+  }
+  const saved = await saveApprovedScan(
+    req.user.id,
+    frames[0],
+    frames,
+    ai.items,
+    ai.reason || "AI ตรวจผ่านและให้คะแนนอัตโนมัติ"
+  );
+  res.json({
+    decision: "approved",
+    isWaste: true,
+    items: scanResponseItems(ai.items),
+    checks,
     confidence,
-    confident: ai.decision !== "pending",
-    uncertain: ai.decision === "pending",
-    reason: ai.reason || "",
-    note: ai.reason || "",
+    confident: true,
+    uncertain: false,
+    points: saved.awardedPoints,
+    pointsEarned: saved.awardedPoints,
+    calculatedPoints: saved.calculatedPoints,
+    studentPoints: saved.studentPoints,
+    totalPoints: saved.studentPoints,
+    reason: saved.reason,
+    note: saved.reason,
+    submissionId: saved.submission.id,
+    cooldownSeconds: Math.round(SCAN_COOLDOWN_MS / 1000),
+    nextScanAvailableAt: new Date(Date.now() + SCAN_COOLDOWN_MS).toISOString(),
     demo: false,
   });
 });
@@ -1560,8 +1902,17 @@ app.post("/api/submissions", requireStudent, async (req, res) => {
 
   let decision = { status: "pending", points: 0, reason: aiReason };
   if (aiConfident && items.length > 0) {
-    const points = itemsPoints(items);
-    const reason = aiReason || "AI ตรวจสอบและอนุมัติ";
+    const basePoints = itemsPoints(items);
+    const todayPoints = await countTodayPoints(req.user.id);
+    const remainingToday = Math.max(0, DAILY_POINTS_LIMIT - todayPoints);
+    const points = Math.min(basePoints, remainingToday);
+    let reason = aiReason || "AI ตรวจสอบและอนุมัติ";
+    if (points < basePoints) {
+      reason +=
+        remainingToday === 0
+          ? " (วันนี้ได้รับครบ " + DAILY_POINTS_LIMIT + " คะแนนแล้ว)"
+          : " (จำกัดคะแนนวันละ " + DAILY_POINTS_LIMIT + " คะแนน)";
+    }
     const updated = await env.DB.prepare(
       `UPDATE submissions
        SET status = 'approved', points = ?, rewarded = 1, reason = ?,
@@ -1617,7 +1968,7 @@ app.post("/api/submissions", requireStudent, async (req, res) => {
 
 app.get("/api/submissions/mine", requireStudent, async (req, res) => {
   const scannerResult = await env.DB.prepare(
-    `SELECT id, items, status, points, reason, created_at AS createdAt,
+    `SELECT id, frames, items, status, points, reason, created_at AS createdAt,
             reviewed_at AS reviewedAt
      FROM submissions WHERE user_id = ? ORDER BY id DESC`
   )
@@ -1753,7 +2104,7 @@ app.get("/api/teacher/stats", requireTeacher, async (req, res) => {
 
 app.get("/api/teacher/submissions", requireTeacher, async (req, res) => {
   const result = await env.DB.prepare(
-    `SELECT s.id, s.user_id AS userId, s.image, s.items, s.status, s.points,
+    `SELECT s.id, s.user_id AS userId, s.image, s.frames, s.items, s.status, s.points,
             s.reason, s.review_source AS reviewSource,
             s.created_at AS createdAt, s.reviewed_at AS reviewedAt,
             u.name AS studentName, u.student_id AS studentId
@@ -1767,7 +2118,7 @@ app.get("/api/teacher/submissions", requireTeacher, async (req, res) => {
 app.get("/api/teacher/challenge-submissions", requireTeacher, async (req, res) => {
   const result = await env.DB.prepare(
     `SELECT c.id, c.user_id AS userId, c.item_id AS itemId,
-            c.slot_index AS slotIndex, c.image, c.status, c.points,
+            c.slot_index AS slotIndex, c.image, c.frames, c.status, c.points,
             c.reason, c.review_source AS reviewSource,
             c.created_at AS createdAt, c.reviewed_at AS reviewedAt,
             u.name AS studentName, u.student_id AS studentId,
@@ -1777,7 +2128,12 @@ app.get("/api/teacher/challenge-submissions", requireTeacher, async (req, res) =
      JOIN items i ON i.id = c.item_id
      ORDER BY CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END, c.id DESC`
   ).all();
-  res.json({ submissions: result.results });
+  res.json({
+    submissions: result.results.map((row) => ({
+      ...row,
+      frames: parseFrames(row.frames),
+    })),
+  });
 });
 
 app.get("/api/teacher/students", requireTeacher, async (req, res) => {
@@ -1813,7 +2169,7 @@ app.get("/api/teacher/students/:id", requireTeacher, async (req, res) => {
     return res.status(404).json({ error: "ไม่พบนักเรียนคนนี้" });
   }
   const subs = await env.DB.prepare(
-    `SELECT id, items, status, points, reason, created_at AS createdAt,
+    `SELECT id, frames, items, status, points, reason, created_at AS createdAt,
             reviewed_at AS reviewedAt
      FROM submissions WHERE user_id = ? ORDER BY id DESC`
   )

@@ -10,6 +10,80 @@
 </head>
 <body>
 
+  <!-- พื้นหลังอวกาศ + โลกสีเขียว (ตกแต่งอย่างเดียว) -->
+  <div class="space-backdrop" aria-hidden="true">
+    <span class="star s1"></span>
+    <span class="star s2"></span>
+    <span class="star s3"></span>
+    <span class="star s4"></span>
+    <span class="star s5"></span>
+    <span class="star s6"></span>
+    <span class="star s7"></span>
+    <span class="star s8"></span>
+    <span class="star s9"></span>
+    <span class="star s10"></span>
+    <span class="shooting-star"></span>
+    <svg class="leaf-art leaf-art-a" viewBox="0 0 24 24" focusable="false">
+      <path fill="currentColor" d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+    </svg>
+    <svg class="leaf-art leaf-art-b" viewBox="0 0 24 24" focusable="false">
+      <path fill="currentColor" d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+    </svg>
+    <svg class="planet-art" viewBox="0 0 140 140" focusable="false">
+      <defs>
+        <radialGradient id="planetFill" cx="35%" cy="30%" r="72%">
+          <stop offset="0%" stop-color="#c8f8dc"/>
+          <stop offset="48%" stop-color="#47d183"/>
+          <stop offset="100%" stop-color="#146b86"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="70" cy="70" rx="62" ry="19" fill="none" stroke="#8ad4ff" stroke-opacity="0.6" stroke-width="3" transform="rotate(-22 70 70)"/>
+      <circle cx="70" cy="70" r="36" fill="url(#planetFill)"/>
+      <path d="M40 61 C56 54 82 58 98 68" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="112" cy="30" r="3" fill="#d7fff0"/>
+      <circle cx="22" cy="104" r="2" fill="#9ad8ff"/>
+    </svg>
+    <svg class="earth-art" viewBox="0 0 420 420" focusable="false">
+      <defs>
+        <radialGradient id="earthOcean" cx="34%" cy="28%" r="78%">
+          <stop offset="0%" stop-color="#82dcff"/>
+          <stop offset="42%" stop-color="#2a8fe0"/>
+          <stop offset="100%" stop-color="#0a3568"/>
+        </radialGradient>
+        <linearGradient id="earthGlow" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#47d183"/>
+          <stop offset="100%" stop-color="#4da6ff"/>
+        </linearGradient>
+        <clipPath id="earthClip">
+          <circle cx="210" cy="210" r="148"/>
+        </clipPath>
+      </defs>
+      <circle class="earth-orbit" cx="210" cy="210" r="190" fill="none" stroke="#47d183" stroke-opacity="0.42" stroke-width="2" stroke-dasharray="4 15"/>
+      <circle cx="210" cy="210" r="164" fill="url(#earthGlow)" opacity="0.14"/>
+      <circle cx="210" cy="210" r="152" fill="#6bb8ff" opacity="0.26"/>
+      <circle cx="210" cy="210" r="148" fill="url(#earthOcean)"/>
+      <g clip-path="url(#earthClip)">
+        <path d="M70 150 C100 110 160 100 195 125 C225 145 215 175 190 190 C165 205 150 230 125 250 C100 270 75 245 65 215 Z" fill="#2fae63"/>
+        <path d="M220 95 C260 85 305 110 320 150 C335 190 300 215 275 205 C250 195 245 170 225 160 C205 150 205 120 220 95 Z" fill="#35b96a"/>
+        <path d="M245 230 C280 220 320 245 330 285 C340 325 310 350 280 335 C250 320 245 290 230 270 C215 250 220 235 245 230 Z" fill="#2aa45a"/>
+        <path d="M145 300 C165 290 195 300 200 325 C205 350 180 365 155 350 C135 340 130 310 145 300 Z" fill="#3cc575"/>
+        <path d="M95 115 C115 100 140 105 145 125 C150 145 125 155 105 145 C90 138 85 125 95 115 Z" fill="#59d489" opacity="0.92"/>
+        <path d="M180 65 C210 55 235 70 230 90 C225 108 195 110 180 95 C170 85 170 72 180 65 Z" fill="#8fe3ae" opacity="0.85"/>
+        <ellipse cx="150" cy="120" rx="58" ry="15" fill="#ffffff" opacity="0.35" transform="rotate(-18 150 120)"/>
+        <ellipse cx="290" cy="245" rx="50" ry="12" fill="#ffffff" opacity="0.28" transform="rotate(20 290 245)"/>
+        <ellipse cx="210" cy="340" rx="70" ry="10" fill="#ffffff" opacity="0.22"/>
+      </g>
+      <circle cx="210" cy="210" r="148" fill="none" stroke="#c9f4ff" stroke-opacity="0.7" stroke-width="2"/>
+      <path d="M350 118 C350 118 318 96 318 76 C318 62 330 54 342 58 C348 60 350 66 350 66 C350 66 352 60 358 58 C370 54 382 62 382 76 C382 96 350 118 350 118 Z" fill="#47d183"/>
+      <path d="M354 114 C354 136 354 146 354 154" fill="none" stroke="#47d183" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+      <path d="M356 150 C346 141 340 150 343 158 C347 168 356 161 356 150 Z" fill="#47d183" opacity="0.85"/>
+      <circle cx="102" cy="88" r="4" fill="#d7fff0" opacity="0.9"/>
+      <circle cx="330" cy="300" r="3" fill="#9ad8ff" opacity="0.8"/>
+    </svg>
+  </div>
+
   <div class="leaf-field" id="leafField" aria-hidden="true"></div>
 
   <!-- แถบด้านบน: ชื่อแอป + เมนูนำทาง -->
@@ -24,7 +98,7 @@
       <button class="nav-btn" data-goto="challenges">ชาเลนจ์</button>
       <button class="nav-btn" data-goto="leaderboard">กระดานคะแนน</button>
       <button class="nav-btn" data-goto="profile">โปรไฟล์</button>
-      <button class="nav-btn" data-goto="teacher" data-teacher-only hidden>ครูตรวจ</button>
+      <button class="nav-btn" data-goto="teacher" data-teacher-only hidden>ตารางนักเรียน</button>
       <button class="nav-btn" data-goto="settings">ตั้งค่า</button>
       <button class="nav-btn" data-goto="about">เกี่ยวกับ</button>
     </nav>
@@ -34,7 +108,7 @@
   </header>
 
   <div id="mobileMenu" class="mobile-menu" hidden>
-    <button class="mobile-menu-item" type="button" data-goto="teacher" data-teacher-only hidden>ครูตรวจ</button>
+    <button class="mobile-menu-item" type="button" data-goto="teacher" data-teacher-only hidden>ตารางนักเรียน</button>
     <button class="mobile-menu-item" type="button" data-goto="settings">ตั้งค่า</button>
     <button class="mobile-menu-item" type="button" data-goto="about">เกี่ยวกับ</button>
     <div id="mobileAuthArea" class="mobile-auth-area"></div>
@@ -95,7 +169,7 @@
         <div class="btn-row center">
           <button class="btn-primary big" data-goto="scanner">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
-            เริ่มสแกนรีไซเคิลเลย
+            เริ่มอัดวิดีโอทิ้งขยะ
           </button>
         </div>
       </div>
@@ -112,8 +186,8 @@
             <span class="intro-icon">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
             </span>
-            <h3>สแกนขยะง่าย ๆ</h3>
-            <p>ถ่ายรูปขยะรีไซเคิล แล้วให้ระบบช่วยประเมินประเภทและจำนวนในไม่กี่วินาที</p>
+            <h3>อัดคลิปทิ้งขยะง่าย ๆ</h3>
+            <p>อัดวิดีโอทิ้งขยะจากกล้องในเว็บไม่เกิน 10 วินาที ให้ AI ตรวจ 3 เฟรมในไม่กี่วินาที</p>
           </div>
           <div class="card intro-card">
             <span class="intro-icon">
@@ -173,24 +247,24 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
           </span>
           <span class="step-tag">ขั้นที่ 1</span>
-          <h3>ถ่ายรูปขยะ</h3>
-          <p>เปิดกล้องถ่ายขยะรีไซเคิล หรือเลือกรูปจากเครื่อง</p>
+          <h3>อัดวิดีโอทิ้งขยะ</h3>
+          <p>เปิดกล้องในเว็บ อัดคลิปถือขยะ กำลังทิ้ง และขยะอยู่ในถัง ไม่เกิน 10 วินาที</p>
         </div>
         <div class="card step-card">
           <span class="step-icon">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
           </span>
           <span class="step-tag">ขั้นที่ 2</span>
-          <h3>ระบบช่วยแยกประเภท</h3>
-          <p>AI ช่วยประเมินประเภท จำนวน และคะแนนต่อชิ้นจากภาพจริง</p>
+          <h3>AI ตรวจ 3 เฟรม</h3>
+          <p>AI ตรวจว่าเป็นขยะชิ้นเดียวกัน ถังถูกประเภท และทิ้งลงถังจริง พร้อมสีถังและคะแนน</p>
         </div>
         <div class="card step-card">
           <span class="step-icon">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
           </span>
           <span class="step-tag">ขั้นที่ 3</span>
-          <h3>AI ตรวจและครูช่วยตรวจสอบ</h3>
-          <p>AI ตรวจภาพอัตโนมัติ ถ้าไม่แน่ใจหรือผิดพลาด ครูแก้ผลได้</p>
+          <h3>AI ตรวจและให้คะแนนอัตโนมัติ</h3>
+          <p>AI ตรวจภาพและให้คะแนนทันทีไม่ต้องส่งครูตรวจ ถ้าไม่แน่ใจให้ถ่ายใหม่</p>
         </div>
         <div class="card step-card">
           <span class="step-icon">
@@ -206,14 +280,15 @@
     <!-- AI สแกนรีไซเคิล (ฟีเจอร์เด่นของแอป) -->
     <section id="scanner" class="page">
       <div class="scanner-head">
-        <h1>AI สแกนรีไซเคิล</h1>
+        <h1>AI ตรวจการทิ้งขยะจากวิดีโอ</h1>
         <span class="feature-pill">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
           ฟีเจอร์เด่นของแอป
         </span>
         <p class="page-sub">
-          ถ่ายรูปหรืออัปโหลดภาพขยะรีไซเคิล แล้วกดปุ่มสแกน —
-          AI จะประเมินประเภท จำนวน และคำนวณคะแนน EcoPoints (รองรับ JPG, PNG, WEBP) ถ้าไม่แน่ใจจะส่งให้ครูตรวจ
+          อัดวิดีโอการทิ้งขยะจากกล้องในเว็บ ไม่เกิน 10 วินาที (ไม่มีเสียง) —
+          ระบบดึง 3 เฟรม (ถือขยะ / กำลังทิ้ง / ขยะอยู่ในถัง) ให้ AI ตรวจว่าเป็นขยะชิ้นเดียวกัน
+          ถังถูกประเภท และทิ้งลงถังจริง จึงให้คะแนนอัตโนมัติ ถ้าไม่แน่ใจให้อัดใหม่
         </p>
       </div>
 
@@ -228,44 +303,47 @@
           <span class="scanner-camera-icon" aria-hidden="true">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
           </span>
-          <h2>สแกนขยะรีไซเคิลด้วย AI</h2>
-          <p class="scanner-sub">เลือกรูปขยะรีไซเคิลจากกล้องหรือไฟล์ในเครื่อง แล้วกดปุ่มสแกนด้านล่าง</p>
+          <h2>อัดคลิปทิ้งขยะด้วยกล้องในเว็บ</h2>
+          <p class="scanner-sub">อัดต่อเนื่องไม่เกิน 10 วินาที: ถือขยะให้เห็น → ทิ้งลงถังให้ถูกประเภท → ให้เห็นขยะอยู่ในถัง</p>
 
-          <!-- โซนอัปโหลดรูป (ขอบเส้นประ) -->
-          <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="เลือกรูปภาพขยะ">
-            <span class="upload-icon">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-            </span>
-            <p class="upload-title">คลิกเพื่อเลือกรูป หรือลากรูปมาวางที่นี่</p>
-            <p class="upload-sub">รองรับไฟล์ JPG, PNG และ WEBP</p>
+          <div class="video-guide">
+            <p class="video-warning">⚠ อย่าถ่ายติดหน้าคนหรือบุคคลอื่น ให้เห็นเฉพาะมือและขยะ</p>
+            <ol class="video-steps">
+              <li><strong>ถือขยะ</strong> ให้เห็นชื่อหรือลักษณะขยะชัดเจน</li>
+              <li><strong>กำลังทิ้ง</strong> ให้เห็นมือทิ้งขยะลงถัง</li>
+              <li><strong>ขยะอยู่ในถัง</strong> ให้เห็นขยะตกลงในถังจริง</li>
+            </ol>
+            <p class="chart-note">ระบบไม่ส่งหรือเก็บไฟล์วิดีโอ เก็บเฉพาะ 3 เฟรมขนาดเล็กและค่า hash กันส่งซ้ำ</p>
           </div>
 
           <div class="btn-row center">
-            <button class="btn-primary" id="scanCameraBtn">
+            <button class="btn-primary big" id="scanRecordBtn" type="button">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-              ถ่ายรูป <span class="btn-en">Take Photo</span>
-            </button>
-            <button class="btn-outline" id="scanFileBtn">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
-              อัปโหลดรูป <span class="btn-en">Upload Image</span>
+              เริ่มอัดวิดีโอ <span class="btn-en">Record Video</span>
             </button>
           </div>
 
-          <input type="file" id="scanCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-          <input type="file" id="scanFileInput" accept="image/jpeg,image/png,image/webp" hidden>
+          <video id="scanLiveVideo" class="scan-live-video" muted autoplay playsinline hidden></video>
+          <p class="scan-timer" id="scanTimer" hidden>0.0 / 10.0 วินาที</p>
+          <p class="scan-step-hint" id="scanStepHint" hidden></p>
+          <div class="btn-row center scan-record-actions" id="scanRecordActions" hidden>
+            <button class="btn-danger" id="scanStopBtn" type="button">หยุดอัด</button>
+            <button class="btn-outline" id="scanCancelBtn" type="button">ปิดกล้อง</button>
+          </div>
+
           <p class="msg scanner-msg" id="scanFileMsg"></p>
 
-          <!-- พรีวิวรูปที่เลือก + แอนิเมชันเส้นสแกน (ใส่ด้วย JS) -->
+          <!-- เฟรมที่ดึงจากคลิป 3 เฟรม (ใส่ด้วย JS) -->
           <div id="scanPreview" class="scan-preview"></div>
 
           <div class="btn-row center scan-actions">
-            <button class="btn-primary big" id="scanAnalyzeBtn" hidden>
+            <button class="btn-primary big" id="scanAnalyzeBtn" type="button" hidden>
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
-              สแกนขยะ <span class="btn-en">Scan Waste</span>
+              ให้ AI ตรวจ 3 เฟรม <span class="btn-en">Check Video</span>
             </button>
-            <button class="btn-danger" id="scanRemoveBtn" hidden>
+            <button class="btn-danger" id="scanRemoveBtn" type="button" hidden>
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-              ลบรูป <span class="btn-en">Remove Image</span>
+              อัดใหม่ <span class="btn-en">Record Again</span>
             </button>
           </div>
         </div>
@@ -310,13 +388,13 @@
       <div id="profileArea"></div>
     </section>
 
-    <!-- ครูตรวจสอบและจัดการระบบ -->
+    <!-- ตารางนักเรียนสำหรับครู -->
     <section id="teacher" class="page">
       <div class="dashboard-brand">
         <img class="dashboard-logo" src="logo.svg" alt="EcoSchool">
       </div>
-      <h1>ระบบจัดการครู</h1>
-      <p class="page-sub">แดชบอร์ดสำหรับครู ตรวจภาพที่นักเรียนส่ง อนุมัติหรือปฏิเสธพร้อมเหตุผล และจัดการข้อมูลนักเรียนจากมือถือได้</p>
+      <h1>ตารางนักเรียน</h1>
+      <p class="page-sub">รายชื่อนักเรียน รหัสนักเรียน คะแนน และจำนวนภารกิจที่สำเร็จ เรียงตามคะแนนจากมากไปน้อย (ดูได้อย่างเดียว)</p>
       <div id="teacherArea"></div>
     </section>
 
@@ -370,7 +448,7 @@
           <input id="teacherSignupCode" type="password" inputmode="numeric" pattern="[0-9]{13}" maxlength="13" autocomplete="off" placeholder="กรอกเลขสมมติ 13 หลัก">
           <button class="btn-primary" id="teacherSignupSubmit" type="button">สร้างบัญชีครู</button>
           <p class="msg" id="teacherSignupMsg"></p>
-          <p class="demo-note">ใช้ได้เฉพาะเลขสมมติที่ผู้ดูแลลงทะเบียนไว้ล่วงหน้าเท่านั้น ระบบเก็บเฉพาะค่าแฮชและใช้ได้ครั้งเดียว</p>
+          <p class="demo-note">ใช้ได้เฉพาะเลขสมมติที่ผู้ดูแลลงทะเบียนไว้ล่วงหน้าเท่านั้น ระบบเก็บเฉพาะค่าแฮชและใช้ได้ครั้งเดียว หลังสมัครสำเร็จระบบจะเข้าสู่หน้าตารางนักเรียนให้อัตโนมัติ</p>
           <button class="link-btn signup-back" id="teacherSignupBack" type="button">ย้อนกลับไปเลือกประเภทบัญชี</button>
         </div>
       </div>
@@ -475,20 +553,26 @@
   <div id="challengeModal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="challengeModalTitle">
       <h2 id="challengeModalTitle">ส่งงานชาเลนจ์</h2>
-      <p class="page-sub" id="challengeModalHint">ถ่ายรูปหรือเลือกรูปผลงาน แล้วดูตัวอย่างก่อนกดส่งให้ AI ตรวจ</p>
+      <p class="page-sub" id="challengeModalHint">อัดวิดีโอจากกล้องในเว็บ ไม่เกิน 10 วินาที (ไม่มีเสียง) แล้วดูตัวอย่างก่อนกดส่งให้ AI ตรวจ</p>
       <div class="btn-row center">
-        <button class="btn-primary" id="challengeCameraBtn" type="button">ถ่ายรูป</button>
-        <button class="btn-outline" id="challengeFileBtn" type="button">เลือกรูป</button>
+        <button class="btn-primary" id="challengeRecordBtn" type="button">เริ่มอัดวิดีโอ</button>
       </div>
-      <input type="file" id="challengeCameraInput" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-      <input type="file" id="challengeFileInput" accept="image/jpeg,image/png,image/webp" hidden>
+      <video id="challengeLiveVideo" class="scan-live-video" muted autoplay playsinline hidden></video>
+      <p class="scan-timer" id="challengeTimer" hidden>0.0 / 10.0 วินาที</p>
+      <p class="scan-step-hint" id="challengeStepHint" hidden></p>
+      <div class="btn-row center scan-record-actions" id="challengeRecordActions" hidden>
+        <button class="btn-danger" id="challengeStopBtn" type="button">หยุดอัด</button>
+        <button class="btn-outline" id="challengeCancelRecordBtn" type="button">ปิดกล้อง</button>
+      </div>
       <div id="challengePreviewWrap" class="challenge-preview" hidden>
-        <img id="challengePreviewImg" class="challenge-preview-img" alt="ตัวอย่างรูปที่จะส่ง">
+        <video id="challengePreviewVideo" class="challenge-preview-video" controls muted playsinline></video>
+        <div id="challengeFramePreview" class="scan-frame-grid challenge-frame-grid"></div>
         <p class="chart-note" id="challengePreviewInfo"></p>
       </div>
       <p class="msg" id="challengeModalMsg"></p>
       <div class="btn-row center">
-        <button class="btn-primary" id="challengeSendBtn" type="button" hidden>ส่งให้ AI ตรวจ</button>
+        <button class="btn-primary" id="challengeSendBtn" type="button" hidden>ส่งวิดีโอให้ AI ตรวจ</button>
+        <button class="btn-outline" id="challengeReRecordBtn" type="button" hidden>อัดใหม่</button>
         <button class="btn-outline" id="challengeCancelBtn" type="button">ยกเลิก</button>
       </div>
     </div>
